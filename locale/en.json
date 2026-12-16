@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Linux Computer Use",
+    "description": "Adds the built-in Computer use features on Linux through Umbriel, Sway, Hyprland, niri and X11 backends. Mouse and keyboard actions use the compositor's virtual devices, so the pointer moves, the target window is focused, and system input approval applies. Accessibility trees come from AT-SPI2 and are unavailable for some applications; window screenshots are output crops and can include a covering window. Installing the bundle also enables the built-in Computer use plugin; disabling that plugin removes the CUA tools while saved application grants remain."
+  }
+}

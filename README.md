@@ -1,0 +1,146 @@
+# dsh-cua-linux
+
+Linux Computer Use provider for DeepSeek Harness. It reuses the official
+`@deepseek-ai/dsh-cua` authorization, tool registration and result decoding,
+and owns only the desktop operations.
+
+## Capabilities
+
+- Implements all 25 CUA model operations.
+- Groups windows through Freedesktop desktop entries, including icons and launch.
+- Reads application trees through AT-SPI2 and invokes AT-SPI actions, text,
+  editable-text and value interfaces.
+- Sends pointer and keyboard input through compositor virtual devices.
+- Returns window-region captures as physical-pixel PNG images.
+
+Backend status:
+
+| Backend | Discovery | Input and capture | Status |
+|---|---|---|---|
+| Umbriel | `umbriel windows --json` | `wdotool`, `grim` | Headless session verified AT-SPI, invoke, setValue, click, typeText, paste and capture; no input was sent to the main desktop |
+| Sway | `swaymsg -t get_tree` | same | JSON parsing unit-tested; not run in a live Sway session |
+| Hyprland | `hyprctl clients -j` | same | JSON parsing unit-tested; not run in a live Hyprland session |
+| niri | `niri msg --json windows` and `window-geometries` | same | JSON parsing unit-tested; not run in a live niri session |
+| X11 | `wmctrl -lGpx` | `xdotool`, ImageMagick `import` | Implemented; not tested here because `xdotool` and `xclip` are not installed |
+
+## Requirements
+
+Wayland backends need `wdotool`, `grim`, `wl-clipboard`, and the compositor's
+query tool (`umbriel`, `swaymsg`, `hyprctl` or `niri`). Wdotool state must
+expose the virtual pointer and keyboard protocols.
+
+X11 needs `wmctrl`, `xdotool`, `xclip` and ImageMagick `import`.
+
+Accessibility and icons need Python GObject bindings (`python-gobject` on Arch,
+`python3-gi` on Debian) and `at-spi2-core`. Without them the provider still
+works with screenshots and coordinates; trees use a text fallback and icons
+may be empty.
+
+The helper uses `/usr/bin/python3` by default. Set `pythonPath` for Nix or
+another Python installation.
+
+## Install
+
+In the DSH Web Plugins page choose Add plugin and point it at this directory.
+From a shell:
+
+```sh
+dsh plugin --profile web add /absolute/path/to/dsh-cua-linux
+```
+
+The bundle patch:
+
+1. enables the built-in Computer use plugin (`ui-cua.enabled = true`, system
+   input requests enabled);
+2. replaces the platform group with this provider while keeping the built-in
+   provider registry.
+
+The provider row id is `cua-linux`, inside the `cua-runtime` group.
+
+If another desktop plugin such as `dsh-computer-use` is installed, disable it
+in Plugins to avoid exposing two tool families (`computer_*` and `cua`).
+
+## Configuration
+
+| Field | Default | Meaning |
+|---|---|---|
+| `backend` | `auto` | `auto`, `umbriel`, `sway`, `hyprland`, `niri` or `x11` |
+| `pythonPath` | `/usr/bin/python3` | Python that starts the helper |
+| `helperPath` | shipped `helper/cua_helper.py` | Absolute helper script path |
+| `wdotoolPath` | `PATH` | wdotool executable |
+| `grimPath` | `PATH` | grim executable |
+| `xdotoolPath` | `PATH` | X11 input executable |
+| `importPath` | `PATH` | X11 capture executable |
+| `typeDelayMs` | `12` | Inter-character delay for `wdotool type` and the XWayland per-key path |
+| `offerSkill` | `false` | Register the official `computer-use` skill; this bundle sets it to `true` |
+| `requireSystemInputApproval` | `true` | Ask before the first explicit system input in a session |
+
+Automatic selection checks `UMBRIEL_SOCKET` and `XDG_CURRENT_DESKTOP` first,
+then `SWAYSOCK`, `HYPRLAND_INSTANCE_SIGNATURE`, `NIRI_SOCKET`, and finally
+`DISPLAY` for X11.
+
+## Behavior and limitations
+
+- Pointer and keyboard input uses system virtual devices. `click`, `drag`,
+  `scroll`, `typeText`, `paste`, `pressKey` and `sendKeyEvent` focus the target
+  window first. `mouseMove` only moves the pointer. `toggleMouse` and
+  `sendKeyEvent` down events are released by connection cleanup.
+- The Computer use page's Allow requests to use the system mouse and keyboard
+  switch only controls the explicit `useSystemInput` option. This provider's
+  default pointer and keyboard operations are already system-level input; turn
+  off the built-in Computer use plugin to stop them completely.
+- A window capture crops the compositor output. Covering windows appear in the
+  image; a fully obscured surface cannot be read and server decorations may be
+  absent.
+- AT-SPI2 coverage varies. GTK 4, Chromium-based apps and custom drawing may
+  expose no bounds or a partial tree. Use screenshots and coordinates then.
+- Restoring a minimized window is best-effort. Umbriel's restore action picks
+  the latest minimized window on the workspace, not necessarily the target.
+- Native Wayland windows receive text from one `wdotool type` invocation.
+  XWayland windows use per-key keysyms for ASCII and the transient keymap for
+  non-ASCII text, which can arrive corrupted. Clipboard restore preserves plain
+  text only; non-text clipboard content may be lost.
+- Mixed-scale multi-monitor global coordinates are not verified. Window bounds
+  are physical pixels derived from the output scale.
+- The official `dsh-cua` permission shape only defines macOS and Windows. This
+  provider reports `platform: "linux"` in `getCapabilities`, while its
+  `permissionStatus` returns a macOS-shaped availability report for the shared
+  plugin page. The page therefore shows macOS-style System Permissions; Linux
+  needs no such OS grant. Remove this adapter once the shared layer defines a
+  Linux platform.
+
+## Tests
+
+```sh
+GSETTINGS_BACKEND=memory PYTHONPATH=helper /usr/bin/python3 -m unittest discover -s tests -t .
+node tests/contract.mjs
+```
+
+`contract.mjs` validates helper replies against
+`@deepseek-ai/dsh-cua/protocol`. Run it from a DSH-launched shell, or set
+`DSH_INSTALL_DIR`:
+
+```sh
+DSH_INSTALL_DIR=$(dirname "$(dirname "$(readlink -f "$(command -v dsh)")")") node tests/contract.mjs
+```
+
+`tests/gtk_fixture.py` is a GTK3 window for manual AT-SPI and input checks in a
+headless Umbriel session; the automatic tests do not start it.
+
+## Layout
+
+```
+index.mjs             Cordis entry and provider configuration
+lib/                  Helper channel, guidance and DSH shared package resolution
+helper/cua_linux/     Python helper
+  protocol.py         JSONL connection, worker and cancellation
+  service.py          Per-connection state
+  apps.py             Freedesktop entries, grouping, icons and launch
+  accessibility.py    AT-SPI2 tree and element operations
+  input.py            wdotool / xdotool drivers
+  backends/           Window discovery, focus and capture per compositor
+```
+
+## License
+
+MIT.
