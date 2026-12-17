@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
-  <rect x="5" y="5" width="26" height="17" rx="2.5" fill="#236b85"/>
-  <rect x="7.5" y="7.5" width="21" height="12" rx="1.2" fill="#d9eef4"/>
-  <path d="M13 22h10l2 4H11z" fill="#236b85"/>
-  <path d="M14 9.2v8.9l2.2-2.1 1.5 3.4 1.6-.7-1.5-3.4h2.9z" fill="#d58a33"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 512 512" fill="none" color="#111827" role="img" aria-labelledby="title">
+  <title id="title">树形图符：基础直线版</title>
+  <g stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M264 64L344 144L264 224L184 144Z"/>
+    <path d="M264 64V320"/>
+    <path d="M360 156L288 236H432Z"/>
+    <path d="M360 156V236"/>
+    <path d="M56 424L232 216"/>
+    <path d="M144 216V320H248"/>
+    <path d="M232 356H144V448H336V356"/>
+    <path d="M296 264L368 344L452 256"/>
+  </g>
 </svg>
