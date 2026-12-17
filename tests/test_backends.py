@@ -113,6 +113,11 @@ class FakeNiri(NiriBackend):
 
 
 class FakeX11(X11Backend):
+    def __init__(self, options):
+        super().__init__(options)
+        self.wmctrl = "/usr/bin/wmctrl"
+        self.xdotool = "/usr/bin/xdotool"
+
     def _active_id(self):
         return "0x400004"
 
