@@ -72,10 +72,22 @@ export async function apply(ctx, config) {
     importPath: config.importPath,
     typeDelayMs: config.typeDelayMs,
   }
+  const preference = ctx.get('cuaInputPreference')
+  const inputBlocked = () => config.blockSystemInput ?? preference?.blocked.get() ?? true
+  const channels = new Set()
 
   installCua(ctx, config, {
     helperPath,
-    createChannel: (owner, native) => createChannel(owner, native, helperOptions),
+    createChannel: (owner, native) => {
+      const channel = createChannel(owner, native, {
+        ...helperOptions,
+        inputBlocked: inputBlocked(),
+      })
+      channels.add(channel)
+      const forget = () => channels.delete(channel)
+      channel.done.then(forget, forget)
+      return channel
+    },
     getGuidance: (_kind, systemInput) => linuxGuidance(
       COMMON_GUIDANCE,
       PLATFORM_INPUT_NOTES,
@@ -86,4 +98,12 @@ export async function apply(ctx, config) {
     heldInputState: true,
     permissionParameters: (_method, permission) => ({ permission }),
   })
+
+  if (preference && config.blockSystemInput === undefined) {
+    ctx.effect(() => preference.onChange(() => {
+      const blocked = inputBlocked()
+      for (const channel of channels)
+        channel.control({ type: 'inputBlocked', blocked })
+    }), 'cua-linux.input-preference')
+  }
 }

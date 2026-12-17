@@ -28,6 +28,11 @@ def _modifier_keys(names) -> list[str]:
 
 
 def handle(service, method, params):
+    if service.input_blocked:
+        raise NativeFailure(
+            "SYSTEM_INPUT_DISABLED",
+            "System mouse and keyboard access is disabled in Computer Use settings; use accessibility actions or ask the user to enable it",
+        )
     if method == "mouseMove":
         selected = selection(service, params)
         target, x, y, _element = point(service, params, selected)

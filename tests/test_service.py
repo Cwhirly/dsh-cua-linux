@@ -2,6 +2,7 @@ import unittest
 
 from cua_linux.accessibility import Element, Tree
 from cua_linux.apps import AppEntry, AppSelection
+from cua_linux.errors import NativeFailure
 from cua_linux.service import Service
 from cua_linux.windows import Window
 
@@ -141,3 +142,17 @@ class ServiceTests(unittest.TestCase):
         released = self.service.dispatch("releaseHeldInputs", {})
         self.assertEqual(len(released), 1)
         self.assertIn(("key_up", "a"), self.backend.driver.calls)
+
+    def test_blocked_input_rejects_pointer_and_keyboard(self):
+        self.service.set_input_blocked(True)
+        with self.assertRaises(NativeFailure) as raised:
+            self.call("click", windowId="win-1", x=1, y=1)
+        self.assertEqual(raised.exception.code, "SYSTEM_INPUT_DISABLED")
+        self.assertEqual(self.backend.activated, [])
+        self.assertEqual(self.backend.driver.calls, [])
+
+    def test_capabilities_report_blocked_system_input(self):
+        self.service.set_input_blocked(True)
+        capabilities = self.service.dispatch("getCapabilities", {})
+        self.assertEqual(capabilities["platform"], "linux")
+        self.assertFalse(capabilities["systemInput"])

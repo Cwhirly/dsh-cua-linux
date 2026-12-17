@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-cua-linux",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Linux Computer Use provider for DeepSeek Harness with compositor backends",

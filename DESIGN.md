@@ -53,9 +53,9 @@ PNG 的实际尺寸作为像素尺寸返回。Host 依赖 `bounds` 与截图像�
 |---|---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool --backend wlr-protocols` | `grim -g` | 已实现，无头会话实测 |
 | Sway | `swaymsg -t get_tree` | 同上 | `grim -g` | 已实现，JSON 单测 |
-| Hyprland | `hyprctl clients -j` | 同上 | `grim -g` | 已实现，JSON 单测 |
+| Hyprland | `hyprctl clients -j` | 同上 | `grim -g` | 已实现，嵌套 0.57.2（scale 2）实测 |
 | X11 | `wmctrl -lGpx` | `xdotool` | ImageMagick `import` | 已实现，未实测 |
-| niri | `niri msg --json windows` 与 `window-geometries` | 同上 | `grim -g` | 已实现，JSON 单测 |
+| niri | `niri msg --json windows` 与 `window-geometries` | 同上 | `grim -g` | 已实现，嵌套 26.04 实测 |
 
 Wayland 侧要求合成器实现 virtual pointer/keyboard 和 wlroots screencopy。
 窗口级截图是输出区域裁剪，被遮挡的窗口会截到遮挡内容，这是协议限制。
@@ -80,6 +80,13 @@ sendKeyEvent setValue selectText
 `getState` 保留 Host 要求的约束：请求没给 `windowId` 时，返回的 `windowId`
 必须是 `null`；真正读取的窗口另用 `focusedWindowId` 表达。`show`/`activate`
 返回实际操作到的窗口。
+
+## 系统输入开关
+
+内置插件的 `ui-cua.blockSystemInput` 偏好通过 `cuaInputPreference` 提供给
+provider。新建 helper 时把当前值交给环境变量，偏好变化时 Host 通过 stdin
+控制帧通知现有 helper。helper 关闭输入时拒绝所有系统级键鼠操作，并在空闲或
+当前操作完成后释放按住的键和鼠标按钮。AT-SPI 动作、窗口读取和截图不受影响。
 
 ## 无障碍
 

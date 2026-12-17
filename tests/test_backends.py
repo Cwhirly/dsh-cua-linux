@@ -1,10 +1,13 @@
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from cua_linux.backends.hyprland import HyprlandBackend
 from cua_linux.backends.niri import NiriBackend
 from cua_linux.backends.sway import SwayBackend
 from cua_linux.backends.umbriel import UmbrielBackend
 from cua_linux.options import Options
+from cua_linux.windows import Window
 
 
 class FakeUmbriel(UmbrielBackend):
@@ -92,3 +95,35 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(window.output, "DP-1")
         self.assertEqual(window.scale, 2.0)
         self.assertTrue(window.visible)
+
+
+class HyprlandFocusTests(unittest.TestCase):
+    def setUp(self):
+        self.backend = HyprlandBackend(Options())
+        self.backend.hyprctl = "/usr/bin/hyprctl"
+        self.window = Window(
+            id="0xabc", app_id="foot", title="Term", pid=12,
+            x=0, y=0, width=100, height=100,
+        )
+
+    def test_lua_dispatch_is_preferred(self):
+        with patch("cua_linux.backends.hyprland.subprocess.run", return_value=SimpleNamespace(returncode=0, stderr=b"")) as run:
+            self.backend._focus(self.window)
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(
+            run.call_args.args[0][1:],
+            ["dispatch", 'hl.dsp.focus({ window = "address:0xabc" })'],
+        )
+
+    def test_legacy_dispatch_is_a_fallback(self):
+        results = [
+            SimpleNamespace(returncode=1, stderr=b"not a Lua dispatch"),
+            SimpleNamespace(returncode=0, stderr=b""),
+        ]
+        with patch("cua_linux.backends.hyprland.subprocess.run", side_effect=results) as run:
+            self.backend._focus(self.window)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(
+            run.call_args_list[1].args[0][1:],
+            ["dispatch", "focuswindow", "address:0xabc"],
+        )

@@ -19,8 +19,8 @@ Backend status:
 |---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool`, `grim` | Headless session verified AT-SPI, invoke, setValue, click, typeText, paste and capture; no input was sent to the main desktop |
 | Sway | `swaymsg -t get_tree` | same | JSON parsing unit-tested; not run in a live Sway session |
-| Hyprland | `hyprctl clients -j` | same | JSON parsing unit-tested; not run in a live Hyprland session |
-| niri | `niri msg --json windows` and `window-geometries` | same | JSON parsing unit-tested; not run in a live niri session |
+| Hyprland | `hyprctl clients -j` | same | Nested Hyprland 0.57.2 session at scale 2 verified discovery, capture, AT-SPI, element and coordinate clicks, and typeText |
+| niri | `niri msg --json windows` and `window-geometries` | same | Nested niri 26.04 session verified discovery, capture, AT-SPI, element click and typeText |
 | X11 | `wmctrl -lGpx` | `xdotool`, ImageMagick `import` | Implemented; not tested here because `xdotool` and `xclip` are not installed |
 
 ## Requirements
@@ -85,10 +85,12 @@ then `SWAYSOCK`, `HYPRLAND_INSTANCE_SIGNATURE`, `NIRI_SOCKET`, and finally
   `scroll`, `typeText`, `paste`, `pressKey` and `sendKeyEvent` focus the target
   window first. `mouseMove` only moves the pointer. `toggleMouse` and
   `sendKeyEvent` down events are released by connection cleanup.
-- The Computer use page's Allow requests to use the system mouse and keyboard
-  switch only controls the explicit `useSystemInput` option. This provider's
-  default pointer and keyboard operations are already system-level input; turn
-  off the built-in Computer use plugin to stop them completely.
+- Turning off Allow requests to use the system mouse and keyboard in the
+  Computer use page makes this provider reject every system-level pointer and
+  keyboard operation (`click`, `drag`, `scroll`, `typeText`, `paste`,
+  `pressKey`, `sendKeyEvent`) with `SYSTEM_INPUT_DISABLED`. AT-SPI element
+  actions, window reads and screenshots stay available. Held inputs are
+  released when the switch is turned off.
 - A window capture crops the compositor output. Covering windows appear in the
   image; a fully obscured surface cannot be read and server decorations may be
   absent.

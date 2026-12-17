@@ -17,8 +17,8 @@ DeepSeek Harness 的 Linux 电脑操作 provider。它使用官方 `@deepseek-ai
 |---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool`、`grim` | 本机无头会话已验证 AT-SPI、invoke、setValue、click、typeText、paste 和截图；主桌面未注入输入 |
 | Sway | `swaymsg -t get_tree` | 同上 | 用固定 JSON 做了单元测试，未在真实 Sway 会话运行 |
-| Hyprland | `hyprctl clients -j` | 同上 | 用固定 JSON 做了单元测试，未在真实 Hyprland 会话运行 |
-| niri | `niri msg --json windows` 与 `window-geometries` | 同上 | 用固定 JSON 做了单元测试，未在真实 niri 会话运行 |
+| Hyprland | `hyprctl clients -j` | 同上 | 在无头会话中嵌套 Hyprland 0.57.2（scale 2）实测窗口发现、截图、AT-SPI、元素点击、坐标点击和 typeText |
+| niri | `niri msg --json windows` 与 `window-geometries` | 同上 | 在无头会话中嵌套 niri 26.04 实测窗口发现、截图、AT-SPI、元素点击和 typeText |
 | X11 | `wmctrl -lGpx` | `xdotool`、ImageMagick `import` | 代码已完成，当前机器缺少 `xdotool`、`xclip`，未实测 |
 
 ## 依赖
@@ -89,9 +89,10 @@ provider 支持这些配置：
 - 输入走系统级虚拟设备。`click`、`drag`、`scroll`、`typeText`、`paste`、
   `pressKey`、`sendKeyEvent` 会先把目标窗口切到前台；`mouseMove` 只移动指针。
   `toggleMouse` 和 `sendKeyEvent` 按住的状态会在连接清理时释放。
-- 插件页的“允许请求使用系统鼠标和键盘”开关只控制模型能否显式传
-  `useSystemInput`。本 provider 的默认指针和键盘操作本身就是系统级输入；
-  要完全停用，请关闭内置的电脑操作插件。
+- 插件页的“允许请求使用系统鼠标和键盘”关闭后，provider 会拒绝所有系统级指针和
+  键盘操作（`click`、`drag`、`scroll`、`typeText`、`paste`、`pressKey`、
+  `sendKeyEvent`），返回 `SYSTEM_INPUT_DISABLED`。AT-SPI 元素动作、窗口读取和
+  截图仍然可用。关闭开关时会释放按住的输入。
 - 窗口截图是合成器输出区域的裁剪，被其他窗口遮挡时会截到遮挡内容。它不能读取
   被完全遮住的表面，也不保证包含服务端装饰条。
 - 无障碍树依赖应用的 AT-SPI2 实现。GTK 4、Chromium 系和部分自绘界面可能没有

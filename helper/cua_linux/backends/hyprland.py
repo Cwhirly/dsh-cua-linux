@@ -68,13 +68,20 @@ class HyprlandBackend(WaylandBackend):
     def _focus(self, window) -> None:
         if self.hyprctl is None:
             raise NativeFailure("MISSING_DEPENDENCY", "hyprctl is not on PATH")
-        result = subprocess.run(
-            [self.hyprctl, "dispatch", "focuswindow", f"address:{window.id}"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=4,
-            check=False,
+        attempts = (
+            ("dispatch", f'hl.dsp.focus({{ window = "address:{window.id}" }})'),
+            ("dispatch", "focuswindow", f"address:{window.id}"),
         )
-        if result.returncode != 0:
+        detail = ""
+        for args in attempts:
+            result = subprocess.run(
+                [self.hyprctl, *args],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=4,
+                check=False,
+            )
+            if result.returncode == 0:
+                return
             detail = result.stderr.decode("utf-8", "replace").strip()
-            raise NativeFailure("FOCUS_FAILED", f"Hyprland could not focus the window: {detail or 'command failed'}")
+        raise NativeFailure("FOCUS_FAILED", f"Hyprland could not focus the window: {detail or 'command failed'}")

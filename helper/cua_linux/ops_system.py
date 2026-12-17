@@ -56,7 +56,7 @@ def handle(service, method, params):
                 "screenRecording": screen,
             },
             "appLevelAccessibility": True,
-            "systemInput": True,
+            "systemInput": not service.input_blocked,
             "keyboard": ["app", "window"],
             "sessionLocked": None,
             "methods": METHOD_LIST,

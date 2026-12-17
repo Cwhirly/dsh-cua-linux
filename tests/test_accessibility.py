@@ -74,6 +74,16 @@ WINDOW = Window(
     x=430, y=10, width=420, height=700, scale=1.0,
 )
 
+SHADOW_WINDOW = Window(
+    id="w2", app_id="demo", title="CUA Linux Test", pid=1,
+    x=16, y=16, width=606, height=668, scale=1.0,
+)
+
+SCALED_WINDOW = Window(
+    id="w4", app_id="demo", title="CUA Linux Test", pid=1,
+    x=0, y=0, width=630, height=350, scale=2.0,
+)
+
 
 def build_app(frame_bounds, button_bounds=None):
     button = Node(
@@ -126,3 +136,48 @@ class AccessibilityTreeTests(unittest.TestCase):
         self.assertEqual(button.window_id, "w1")
         self.assertEqual(button.bounds["x"], 446)
         self.assertIn("AXApplication", tree.text)
+
+    def test_window_relative_extents_exclude_csd_shadow_margins(self):
+        app = build_app(
+            {"x": 0, "y": 0, "width": 696, "height": 758},
+            {"x": 61, "y": 137, "width": 574, "height": 32},
+        )
+        tree = self.snapshot(app, SHADOW_WINDOW)
+        button = self.button(tree)
+        self.assertEqual(button.bounds["x"], 32)
+        self.assertEqual(button.bounds["y"], 108)
+        self.assertEqual(button.bounds["width"], 574)
+
+    def test_shadow_margin_with_window_at_origin(self):
+        at_origin = Window(
+            id="w3", app_id="demo", title="CUA Linux Test", pid=1,
+            x=0, y=0, width=606, height=668, scale=1.0,
+        )
+        app = build_app(
+            {"x": 0, "y": 0, "width": 696, "height": 758},
+            {"x": 61, "y": 137, "width": 574, "height": 32},
+        )
+        button = self.button(self.snapshot(app, at_origin))
+        self.assertEqual(button.bounds["x"], 16)
+        self.assertEqual(button.bounds["y"], 92)
+
+    def test_window_root_reports_compositor_geometry(self):
+        app = build_app(
+            {"x": 0, "y": 0, "width": 696, "height": 758},
+            {"x": 61, "y": 137, "width": 574, "height": 32},
+        )
+        tree = self.snapshot(app, SHADOW_WINDOW)
+        root = next(element for element in tree.elements.values() if element.role == "AXWindow")
+        self.assertEqual(root.bounds, {"x": 16, "y": 16, "width": 606, "height": 668})
+
+    def test_tree_bounds_use_physical_screenshot_pixels(self):
+        app = build_app(
+            {"x": 0, "y": 0, "width": 630, "height": 350},
+            {"x": 16, "y": 44, "width": 598, "height": 32},
+        )
+        tree = self.snapshot(app, SCALED_WINDOW)
+        button = self.button(tree)
+        self.assertEqual(button.bounds["width"], 598)
+        self.assertIn("bounds=[32,88,1196,64]", tree.text)
+        self.assertIn("AXWindow", tree.text)
+        self.assertIn("bounds=[0,0,1260,700]", tree.text)

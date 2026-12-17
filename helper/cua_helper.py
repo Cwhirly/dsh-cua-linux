@@ -19,7 +19,7 @@ def main() -> int:
     except NativeFailure as failure:
         print(f"[cua-linux] {failure.code}: {failure.message}", file=sys.stderr, flush=True)
         return 1
-    service = Service(backend)
+    service = Service(backend, input_blocked=options.input_blocked)
     try:
         server = Server(service)
         server.serve()

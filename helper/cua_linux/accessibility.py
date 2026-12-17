@@ -101,7 +101,7 @@ def _actions_of(node) -> list[str]:
 
 
 def _window_offset(frame_bounds: dict | None, window) -> tuple[float, float]:
-    """AT-SPI may report window-relative or screen-global extents."""
+    """Translate window-relative AT-SPI extents, including CSD shadow margins."""
     if window is None or frame_bounds is None:
         return (0.0, 0.0)
     near_origin = abs(frame_bounds["x"]) <= 3 and abs(frame_bounds["y"]) <= 3
@@ -109,9 +109,11 @@ def _window_offset(frame_bounds: dict | None, window) -> tuple[float, float]:
         abs(frame_bounds["x"] - window.x) <= 3
         and abs(frame_bounds["y"] - window.y) <= 3
     )
-    if near_origin and not near_window:
-        return (window.x, window.y)
-    return (0.0, 0.0)
+    if not near_origin or (near_window and (abs(window.x) > 3 or abs(window.y) > 3)):
+        return (0.0, 0.0)
+    shadow_x = max(0, frame_bounds["width"] - window.width) / 2
+    shadow_y = max(0, frame_bounds["height"] - window.height) / 2
+    return (window.x - shadow_x, window.y - shadow_y)
 
 
 class Accessibility:
@@ -193,8 +195,10 @@ class Accessibility:
         deadline = deadline or (time.monotonic() + 4.0)
         root_bounds = _bounds_of(root)
         initial_offset = _window_offset(root_bounds, window)
+        initial_scale = window.scale if window is not None else 1.0
 
-        def walk(node, depth: int, level: int, window_id: str | None, offset: tuple[float, float]) -> None:
+        def walk(node, depth: int, level: int, window_id: str | None,
+                 offset: tuple[float, float], scale: float) -> None:
             nonlocal visited, truncated, unreadable
             if visited >= max_elements or depth > max_depth or time.monotonic() > deadline:
                 truncated = True
@@ -207,9 +211,12 @@ class Accessibility:
             except Exception:
                 unreadable = True
                 return
+            matched_window = None
             if window_id is None and windows is not None and ax_role in {"AXWindow", "AXSheet"} and name in window_map:
-                window_id = window_map[name].id
-                offset = _window_offset(_bounds_of(node), window_map[name])
+                matched_window = window_map[name]
+                window_id = matched_window.id
+                offset = _window_offset(_bounds_of(node), matched_window)
+                scale = matched_window.scale
             try:
                 states = node.get_state_set()
             except Exception:
@@ -239,6 +246,16 @@ class Accessibility:
                     **bounds,
                     "x": int(bounds["x"] + offset[0]),
                     "y": int(bounds["y"] + offset[1]),
+                }
+            if matched_window is None and depth == 0 and window is not None and ax_role in {"AXWindow", "AXSheet"}:
+                matched_window = window
+                scale = matched_window.scale
+            if matched_window is not None and ax_role in {"AXWindow", "AXSheet"}:
+                bounds = {
+                    "x": int(round(matched_window.x)),
+                    "y": int(round(matched_window.y)),
+                    "width": max(1, int(round(matched_window.width))),
+                    "height": max(1, int(round(matched_window.height))),
                 }
             actions = _actions_of(node)
             value = _text_of(node)
@@ -286,7 +303,10 @@ class Accessibility:
                 if shown_actions:
                     parts.append("actions=[" + ",".join(json.dumps(a, ensure_ascii=False) for a in shown_actions) + "]")
                 if details and bounds:
-                    parts.append(f"bounds=[{bounds['x']},{bounds['y']},{bounds['width']},{bounds['height']}]")
+                    parts.append(
+                        f"bounds=[{round(bounds['x'] * scale)},{round(bounds['y'] * scale)},"
+                        f"{round(bounds['width'] * scale)},{round(bounds['height'] * scale)}]"
+                    )
                 lines.append(prefix + " ".join(parts))
                 next_level = level + 1
             if ax_role == "AXMenu" and not include_menus:
@@ -306,10 +326,10 @@ class Accessibility:
                     unreadable = True
                     continue
                 if child is not None:
-                    walk(child, depth + 1, next_level, window_id, offset)
+                    walk(child, depth + 1, next_level, window_id, offset, scale)
 
         try:
-            walk(root, 0, 0, window.id if window is not None else None, initial_offset)
+            walk(root, 0, 0, window.id if window is not None else None, initial_offset, initial_scale)
         except Exception:
             unreadable = True
         text = "\n".join(lines)

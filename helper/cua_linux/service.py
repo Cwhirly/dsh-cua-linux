@@ -17,8 +17,9 @@ class Snapshot:
 class Service:
     """State owned by one native connection."""
 
-    def __init__(self, backend):
+    def __init__(self, backend, input_blocked: bool = False):
         self.backend = backend
+        self.input_blocked = bool(input_blocked)
         self.catalog = Catalog()
         self.accessibility = Accessibility()
         self.handles: dict[str, AppSelection] = {}
@@ -27,6 +28,9 @@ class Service:
         self.snapshots: OrderedDict[str, Snapshot] = OrderedDict()
         self.held: list[dict] = []
         self.cancelled = None
+
+    def set_input_blocked(self, blocked: bool) -> None:
+        self.input_blocked = bool(blocked)
 
     def windows(self):
         return self.backend.list_windows()

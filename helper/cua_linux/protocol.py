@@ -16,6 +16,8 @@ class Server:
         self.active_id = None
         self.active_cancel = None
         self.worker = None
+        self.release_after_operation = False
+        self.state_lock = threading.Lock()
 
     def emit(self, value: dict) -> None:
         line = json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n"
@@ -56,10 +58,36 @@ class Server:
         self.worker.start()
 
     def finish(self, request_id: str, message: dict) -> None:
-        if self.active_id == request_id:
-            self.active_id = None
-            self.active_cancel = None
+        release = False
+        with self.state_lock:
+            if self.active_id == request_id:
+                self.active_id = None
+                self.active_cancel = None
+                if self.release_after_operation:
+                    self.release_after_operation = False
+                    release = self.service.input_blocked
+        if release:
+            self.release_held()
         self.emit(message)
+
+    def release_held(self) -> None:
+        try:
+            self.service.release_inputs()
+        except Exception as error:
+            print(f"[cua-linux] could not release held inputs: {error}", file=sys.stderr, flush=True)
+
+    def set_input_blocked(self, blocked: bool) -> None:
+        release = False
+        with self.state_lock:
+            self.service.set_input_blocked(blocked)
+            if not blocked:
+                self.release_after_operation = False
+            elif self.active_id is None:
+                release = True
+            else:
+                self.release_after_operation = True
+        if release:
+            self.release_held()
 
     def cancel(self, request_id: str) -> None:
         if request_id == self.active_id and self.active_cancel is not None:
@@ -76,10 +104,15 @@ class Server:
                 except json.JSONDecodeError:
                     print("[cua-linux] ignored a malformed frame", file=sys.stderr, flush=True)
                     continue
+                if not isinstance(message, dict):
+                    continue
                 if message.get("type") == "cancel":
                     request_id = message.get("id")
                     if isinstance(request_id, str):
                         self.cancel(request_id)
+                    continue
+                if message.get("type") == "inputBlocked":
+                    self.set_input_blocked(bool(message.get("blocked")))
                     continue
                 self.handle(message)
         finally:
