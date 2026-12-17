@@ -6,6 +6,7 @@ from cua_linux.backends.hyprland import HyprlandBackend
 from cua_linux.backends.niri import NiriBackend
 from cua_linux.backends.sway import SwayBackend
 from cua_linux.backends.umbriel import UmbrielBackend
+from cua_linux.backends.x11 import X11Backend
 from cua_linux.options import Options
 from cua_linux.windows import Window
 
@@ -64,6 +65,20 @@ class FakeNiri(NiriBackend):
         return [{"name": "DP-1", "x": 0, "y": 0, "width": 1000, "height": 800, "scale": 2.0}]
 
 
+class FakeX11(X11Backend):
+    def _active_id(self):
+        return "0x400004"
+
+    def _window_class(self, window_id):
+        return "Float_back.py"
+
+    def _command(self, argv, timeout=4.0):
+        return (
+            b"0x00400004  0 923923 82   128  520  400  "
+            b"float_back.py.Float_back.py  workstation Float Back\n"
+        )
+
+
 class BackendTests(unittest.TestCase):
     def test_umbriel_window_and_scale(self):
         window = FakeUmbriel(Options()).list_windows()[0]
@@ -73,6 +88,19 @@ class BackendTests(unittest.TestCase):
             {"x": 14, "y": 14, "width": 200, "height": 100},
         )
         self.assertTrue(window.focused)
+
+    def test_x11_window_class_uses_xdotool(self):
+        backend = X11Backend(Options())
+        backend.xdotool = "/usr/bin/xdotool"
+        with patch(
+            "cua_linux.backends.x11.subprocess.run",
+            return_value=SimpleNamespace(returncode=0, stdout=b"Float_back.py\n", stderr=b""),
+        ) as run:
+            self.assertEqual(backend._window_class("0x400004"), "Float_back.py")
+        self.assertEqual(
+            run.call_args.args[0],
+            ["/usr/bin/xdotool", "getwindowclassname", "0x400004"],
+        )
 
     def test_sway_window(self):
         window = FakeSway(Options()).list_windows()[0]
@@ -96,6 +124,18 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(window.output, "DP-1")
         self.assertEqual(window.scale, 2.0)
         self.assertTrue(window.visible)
+
+    def test_x11_window_columns(self):
+        window = FakeX11(Options()).list_windows()[0]
+        self.assertEqual(window.id, "0x400004")
+        self.assertEqual(window.app_id, "Float_back.py")
+        self.assertEqual(window.title, "Float Back")
+        self.assertEqual(window.pid, 923923)
+        self.assertEqual(
+            (window.x, window.y, window.width, window.height),
+            (82.0, 128.0, 520.0, 400.0),
+        )
+        self.assertTrue(window.focused)
 
 
 class HyprlandFocusTests(unittest.TestCase):

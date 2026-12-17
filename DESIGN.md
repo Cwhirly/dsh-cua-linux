@@ -52,9 +52,9 @@ PNG 的实际尺寸作为像素尺寸返回。Host 依赖 `bounds` 与截图像�
 | 后端 | 窗口发现 | 输入 | 截图 | 状态 |
 |---|---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool --backend wlr-protocols` | `grim -g` | 已实现，无头会话实测 |
-| Sway | `swaymsg -t get_tree` | 同上 | `grim -g` | 已实现，JSON 单测 |
+| Sway | `swaymsg -t get_tree` | 同上 | `grim -g` | 已实现，嵌套 1.12 实测浮动重叠窗口 |
 | Hyprland | `hyprctl clients -j` | 同上 | `grim -g` | 已实现，嵌套 0.57.2（scale 2）实测平铺与重叠浮动窗口 |
-| X11 | `wmctrl -lGpx` | `xdotool` | ImageMagick `import` | 已实现，未实测 |
+| X11 | `wmctrl -lGpx` | `xdotool` | ImageMagick `import` | 已实现，Xvfb + Openbox 实测重叠窗口 |
 | niri | `niri msg --json windows` 与 `window-geometries` | 同上 | `grim -g` | 已实现，嵌套 26.04 实测平铺与完全重叠浮动窗口 |
 
 Wayland 侧要求合成器实现 virtual pointer/keyboard 和 wlroots screencopy。
@@ -68,6 +68,12 @@ Hyprland 0.57.2 的 `hl.dsp.focus` 只改变活动窗口，不改变浮动层级
 `_focus` 会对浮动窗口再发送 `hl.dsp.window.bring_to_top()`，旧接口回退到
 `bringactivetotop`。被 pinned 的窗口处于更高层，坐标点击仍可能落在它上面；
 AT-SPI 动作不依赖焦点或置顶。
+
+Sway 和 X11 也实测了重叠窗口。Sway 1.12 的 `focus` 会抬起浮动窗口，X11 在
+Openbox 下由 `wmctrl -ia` 激活并抬起目标。X11 的窗口截图由 `import -window`
+直接读取，遮挡区域可能是黑色或未定义像素，与 Wayland 的输出裁剪不同。
+X11 的窗口类名通过 `xdotool getwindowclassname` 获取，避免点号形式的
+WM_CLASS 被截成错误的应用名。
 
 ## CUA 方法
 

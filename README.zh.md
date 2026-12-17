@@ -16,10 +16,10 @@ DeepSeek Harness 的 Linux 电脑操作 provider。它使用官方 `@deepseek-ai
 | 后端 | 窗口发现 | 输入与截图 | 验证状态 |
 |---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool`、`grim` | 本机无头会话已验证 AT-SPI、invoke、setValue、click、typeText、paste 和截图；主桌面未注入输入 |
-| Sway | `swaymsg -t get_tree` | 同上 | 用固定 JSON 做了单元测试，未在真实 Sway 会话运行 |
+| Sway | `swaymsg -t get_tree` | 同上 | 在无头会话中嵌套 Sway 1.12 实测窗口发现、截图、AT-SPI、点击、typeText，并验证重叠浮动窗口 |
 | Hyprland | `hyprctl clients -j` | 同上 | 在无头会话中嵌套 Hyprland 0.57.2（scale 2）实测窗口发现、截图、AT-SPI、元素点击、坐标点击和 typeText；另测重叠浮动窗口，聚焦后补置顶可恢复正确点击 |
 | niri | `niri msg --json windows` 与 `window-geometries` | 同上 | 在无头会话中嵌套 niri 26.04 实测窗口发现、截图、AT-SPI、元素点击和 typeText；另测两个完全重叠的浮动窗口，聚焦、置顶和坐标点击正常 |
-| X11 | `wmctrl -lGpx` | `xdotool`、ImageMagick `import` | 代码已完成，当前机器缺少 `xdotool`、`xclip`，未实测 |
+| X11 | `wmctrl -lGpx` | `xdotool`、ImageMagick `import` | 在 Xvfb + Openbox 中实测窗口发现、截图、AT-SPI、点击、typeText 和重叠窗口 |
 
 ## 依赖
 
@@ -90,15 +90,18 @@ provider 支持这些配置：
   `pressKey`、`sendKeyEvent` 会先把目标窗口切到前台；`mouseMove` 只移动指针。
   `toggleMouse` 和 `sendKeyEvent` 按住的状态会在连接清理时释放。
 - 窗口相互遮挡时，焦点切换不一定把目标窗口抬到最上层。Hyprland 后端现在
-  聚焦浮动窗口后会额外请求置顶；niri 的聚焦动作本身会置顶。固定窗口
-  （pinned/always-on-top）仍位于更高层，覆盖区域的坐标点击可能落在它上面。
-  AT-SPI 元素动作在窗口未聚焦或被遮挡时仍可使用，前提是应用暴露了控件。
+  聚焦浮动窗口后会额外请求置顶；niri、Sway 的聚焦动作和 X11 的 `wmctrl -ia`
+  在实测会话里会置顶。固定窗口（pinned/always-on-top）仍位于更高层，覆盖
+  区域的坐标点击可能落在它上面。AT-SPI 元素动作在窗口未聚焦或被遮挡时仍可
+  使用，前提是应用暴露了控件。
 - 插件页的“允许请求使用系统鼠标和键盘”关闭后，provider 会拒绝所有系统级指针和
   键盘操作（`click`、`drag`、`scroll`、`typeText`、`paste`、`pressKey`、
   `sendKeyEvent`），返回 `SYSTEM_INPUT_DISABLED`。AT-SPI 元素动作、窗口读取和
   截图仍然可用。关闭开关时会释放按住的输入。
-- 窗口截图是合成器输出区域的裁剪，被其他窗口遮挡时会截到遮挡内容。它不能读取
-  被完全遮住的表面，也不保证包含服务端装饰条。
+- Wayland 窗口截图是合成器输出区域的裁剪，被其他窗口遮挡时会截到遮挡内容。
+  它不能读取被完全遮住的表面，也不保证包含服务端装饰条。X11 后端用
+  `import -window` 直接读取目标窗口，被遮挡的区域可能是黑色或未定义像素，
+  聚焦并置顶后可以正常截图。
 - 无障碍树依赖应用的 AT-SPI2 实现。GTK 4、Chromium 系和部分自绘界面可能没有
   坐标或完整子树；没有树时模型需要改用截图和坐标。
 - `show()` 恢复最小化窗口是后端尽力而为。Umbriel 的恢复动作按工作区找最近一个

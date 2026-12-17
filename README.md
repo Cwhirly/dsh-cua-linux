@@ -18,10 +18,10 @@ Backend status:
 | Backend | Discovery | Input and capture | Status |
 |---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool`, `grim` | Headless session verified AT-SPI, invoke, setValue, click, typeText, paste and capture; no input was sent to the main desktop |
-| Sway | `swaymsg -t get_tree` | same | JSON parsing unit-tested; not run in a live Sway session |
+| Sway | `swaymsg -t get_tree` | same | Nested Sway 1.12 session verified discovery, capture, AT-SPI, click, typeText and overlapping floating windows |
 | Hyprland | `hyprctl clients -j` | same | Nested Hyprland 0.57.2 session at scale 2 verified discovery, capture, AT-SPI, element and coordinate clicks, and typeText; overlapping floating windows were also verified, with a bring-to-top step after focus |
 | niri | `niri msg --json windows` and `window-geometries` | same | Nested niri 26.04 session verified discovery, capture, AT-SPI, element click and typeText; two fully overlapping floating windows were also verified for focus, raising and coordinate click |
-| X11 | `wmctrl -lGpx` | `xdotool`, ImageMagick `import` | Implemented; not tested here because `xdotool` and `xclip` are not installed |
+| X11 | `wmctrl -lGpx` | `xdotool`, ImageMagick `import` | Xvfb + Openbox session verified discovery, capture, AT-SPI, click, typeText and overlapping windows |
 
 ## Requirements
 
@@ -87,19 +87,22 @@ then `SWAYSOCK`, `HYPRLAND_INSTANCE_SIGNATURE`, `NIRI_SOCKET`, and finally
   `sendKeyEvent` down events are released by connection cleanup.
 - When windows overlap, changing focus alone may not bring a floating window to
   the top. The Hyprland backend now raises floating targets after focusing;
-  niri's focus action already raises them. Pinned always-on-top windows remain
-  above a regular target, so a coordinate click over a covered pixel can land
-  on the pinned window. AT-SPI element actions can still work on an unfocused
-  or covered window when the application exposes the control.
+  niri's and Sway's focus actions and X11 `wmctrl -ia` raised them in the tested
+  sessions. Pinned always-on-top windows remain above a regular target, so a
+  coordinate click over a covered pixel can land on the pinned window. AT-SPI
+  element actions can still work on an unfocused or covered window when the
+  application exposes the control.
 - Turning off Allow requests to use the system mouse and keyboard in the
   Computer use page makes this provider reject every system-level pointer and
   keyboard operation (`click`, `drag`, `scroll`, `typeText`, `paste`,
   `pressKey`, `sendKeyEvent`) with `SYSTEM_INPUT_DISABLED`. AT-SPI element
   actions, window reads and screenshots stay available. Held inputs are
   released when the switch is turned off.
-- A window capture crops the compositor output. Covering windows appear in the
-  image; a fully obscured surface cannot be read and server decorations may be
-  absent.
+- Wayland window capture crops the compositor output. Covering windows appear in
+  the image; a fully obscured surface cannot be read and server decorations may
+  be absent. On X11, `import -window` reads the target window directly; covered
+  regions may be black or contain undefined pixels, and focus/raise makes them
+  capture correctly.
 - AT-SPI2 coverage varies. GTK 4, Chromium-based apps and custom drawing may
   expose no bounds or a partial tree. Use screenshots and coordinates then.
 - Restoring a minimized window is best-effort. Umbriel's restore action picks

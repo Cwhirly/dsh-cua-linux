@@ -17,6 +17,7 @@ class X11Backend(Backend):
         self.options = options
         self.wmctrl = shutil.which("wmctrl")
         self.import_binary = shutil.which(options.import_path or "import")
+        self.xdotool = shutil.which(options.xdotool_path or "xdotool")
         self._input = None
         self._clipboard = None
 
@@ -39,12 +40,11 @@ class X11Backend(Backend):
         return result.stdout
 
     def _active_id(self) -> str | None:
-        xdotool = shutil.which(self.options.xdotool_path or "xdotool")
-        if not xdotool:
+        if not self.xdotool:
             return None
         try:
             result = subprocess.run(
-                [xdotool, "getactivewindow"],
+                [self.xdotool, "getactivewindow"],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 timeout=2,
@@ -59,6 +59,24 @@ class X11Backend(Backend):
         except ValueError:
             return None
 
+    def _window_class(self, window_id: str) -> str | None:
+        if not self.xdotool:
+            return None
+        try:
+            result = subprocess.run(
+                [self.xdotool, "getwindowclassname", window_id],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=2,
+                check=False,
+            )
+        except Exception:
+            return None
+        if result.returncode != 0:
+            return None
+        value = result.stdout.decode("utf-8", "replace").strip()
+        return value or None
+
     def list_windows(self):
         if not self.wmctrl:
             raise NativeFailure("MISSING_DEPENDENCY", "wmctrl is required for the X11 backend")
@@ -69,7 +87,7 @@ class X11Backend(Backend):
             columns = line.split(None, 9)
             if len(columns) < 10:
                 continue
-            raw_id, _desktop, pid, x, y, width, height, _host, wm_class, title = columns
+            raw_id, _desktop, pid, x, y, width, height, wm_class, _host, title = columns
             try:
                 window_id = f"0x{int(raw_id, 16):x}"
                 pid_value = int(pid)
@@ -77,6 +95,8 @@ class X11Backend(Backend):
             except ValueError:
                 continue
             app_id = wm_class.rsplit(".", 1)[-1]
+            if wm_class.count(".") > 1:
+                app_id = self._window_class(window_id) or app_id
             windows.append(Window(
                 id=window_id,
                 app_id=app_id,
