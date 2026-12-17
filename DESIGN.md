@@ -53,15 +53,21 @@ PNG 的实际尺寸作为像素尺寸返回。Host 依赖 `bounds` 与截图像�
 |---|---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool --backend wlr-protocols` | `grim -g` | 已实现，无头会话实测 |
 | Sway | `swaymsg -t get_tree` | 同上 | `grim -g` | 已实现，JSON 单测 |
-| Hyprland | `hyprctl clients -j` | 同上 | `grim -g` | 已实现，嵌套 0.57.2（scale 2）实测 |
+| Hyprland | `hyprctl clients -j` | 同上 | `grim -g` | 已实现，嵌套 0.57.2（scale 2）实测平铺与重叠浮动窗口 |
 | X11 | `wmctrl -lGpx` | `xdotool` | ImageMagick `import` | 已实现，未实测 |
-| niri | `niri msg --json windows` 与 `window-geometries` | 同上 | `grim -g` | 已实现，嵌套 26.04 实测 |
+| niri | `niri msg --json windows` 与 `window-geometries` | 同上 | `grim -g` | 已实现，嵌套 26.04 实测平铺与完全重叠浮动窗口 |
 
 Wayland 侧要求合成器实现 virtual pointer/keyboard 和 wlroots screencopy。
 窗口级截图是输出区域裁剪，被遮挡的窗口会截到遮挡内容，这是协议限制。
 
 niri 的窗口几何通过 `window-geometries` 查询，缩放从输出信息推导。GNOME、KDE
 需要 portal 或 libei，不在本包范围内。
+
+重叠浮动窗口单独验证过。niri 的 `focus-window` 会把浮动窗口抬到上层；
+Hyprland 0.57.2 的 `hl.dsp.focus` 只改变活动窗口，不改变浮动层级，因此
+`_focus` 会对浮动窗口再发送 `hl.dsp.window.bring_to_top()`，旧接口回退到
+`bringactivetotop`。被 pinned 的窗口处于更高层，坐标点击仍可能落在它上面；
+AT-SPI 动作不依赖焦点或置顶。
 
 ## CUA 方法
 

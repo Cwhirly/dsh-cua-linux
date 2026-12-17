@@ -17,8 +17,8 @@ DeepSeek Harness 的 Linux 电脑操作 provider。它使用官方 `@deepseek-ai
 |---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool`、`grim` | 本机无头会话已验证 AT-SPI、invoke、setValue、click、typeText、paste 和截图；主桌面未注入输入 |
 | Sway | `swaymsg -t get_tree` | 同上 | 用固定 JSON 做了单元测试，未在真实 Sway 会话运行 |
-| Hyprland | `hyprctl clients -j` | 同上 | 在无头会话中嵌套 Hyprland 0.57.2（scale 2）实测窗口发现、截图、AT-SPI、元素点击、坐标点击和 typeText |
-| niri | `niri msg --json windows` 与 `window-geometries` | 同上 | 在无头会话中嵌套 niri 26.04 实测窗口发现、截图、AT-SPI、元素点击和 typeText |
+| Hyprland | `hyprctl clients -j` | 同上 | 在无头会话中嵌套 Hyprland 0.57.2（scale 2）实测窗口发现、截图、AT-SPI、元素点击、坐标点击和 typeText；另测重叠浮动窗口，聚焦后补置顶可恢复正确点击 |
+| niri | `niri msg --json windows` 与 `window-geometries` | 同上 | 在无头会话中嵌套 niri 26.04 实测窗口发现、截图、AT-SPI、元素点击和 typeText；另测两个完全重叠的浮动窗口，聚焦、置顶和坐标点击正常 |
 | X11 | `wmctrl -lGpx` | `xdotool`、ImageMagick `import` | 代码已完成，当前机器缺少 `xdotool`、`xclip`，未实测 |
 
 ## 依赖
@@ -89,6 +89,10 @@ provider 支持这些配置：
 - 输入走系统级虚拟设备。`click`、`drag`、`scroll`、`typeText`、`paste`、
   `pressKey`、`sendKeyEvent` 会先把目标窗口切到前台；`mouseMove` 只移动指针。
   `toggleMouse` 和 `sendKeyEvent` 按住的状态会在连接清理时释放。
+- 窗口相互遮挡时，焦点切换不一定把目标窗口抬到最上层。Hyprland 后端现在
+  聚焦浮动窗口后会额外请求置顶；niri 的聚焦动作本身会置顶。固定窗口
+  （pinned/always-on-top）仍位于更高层，覆盖区域的坐标点击可能落在它上面。
+  AT-SPI 元素动作在窗口未聚焦或被遮挡时仍可使用，前提是应用暴露了控件。
 - 插件页的“允许请求使用系统鼠标和键盘”关闭后，provider 会拒绝所有系统级指针和
   键盘操作（`click`、`drag`、`scroll`、`typeText`、`paste`、`pressKey`、
   `sendKeyEvent`），返回 `SYSTEM_INPUT_DISABLED`。AT-SPI 元素动作、窗口读取和

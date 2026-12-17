@@ -19,8 +19,8 @@ Backend status:
 |---|---|---|---|
 | Umbriel | `umbriel windows --json` | `wdotool`, `grim` | Headless session verified AT-SPI, invoke, setValue, click, typeText, paste and capture; no input was sent to the main desktop |
 | Sway | `swaymsg -t get_tree` | same | JSON parsing unit-tested; not run in a live Sway session |
-| Hyprland | `hyprctl clients -j` | same | Nested Hyprland 0.57.2 session at scale 2 verified discovery, capture, AT-SPI, element and coordinate clicks, and typeText |
-| niri | `niri msg --json windows` and `window-geometries` | same | Nested niri 26.04 session verified discovery, capture, AT-SPI, element click and typeText |
+| Hyprland | `hyprctl clients -j` | same | Nested Hyprland 0.57.2 session at scale 2 verified discovery, capture, AT-SPI, element and coordinate clicks, and typeText; overlapping floating windows were also verified, with a bring-to-top step after focus |
+| niri | `niri msg --json windows` and `window-geometries` | same | Nested niri 26.04 session verified discovery, capture, AT-SPI, element click and typeText; two fully overlapping floating windows were also verified for focus, raising and coordinate click |
 | X11 | `wmctrl -lGpx` | `xdotool`, ImageMagick `import` | Implemented; not tested here because `xdotool` and `xclip` are not installed |
 
 ## Requirements
@@ -85,6 +85,12 @@ then `SWAYSOCK`, `HYPRLAND_INSTANCE_SIGNATURE`, `NIRI_SOCKET`, and finally
   `scroll`, `typeText`, `paste`, `pressKey` and `sendKeyEvent` focus the target
   window first. `mouseMove` only moves the pointer. `toggleMouse` and
   `sendKeyEvent` down events are released by connection cleanup.
+- When windows overlap, changing focus alone may not bring a floating window to
+  the top. The Hyprland backend now raises floating targets after focusing;
+  niri's focus action already raises them. Pinned always-on-top windows remain
+  above a regular target, so a coordinate click over a covered pixel can land
+  on the pinned window. AT-SPI element actions can still work on an unfocused
+  or covered window when the application exposes the control.
 - Turning off Allow requests to use the system mouse and keyboard in the
   Computer use page makes this provider reject every system-level pointer and
   keyboard operation (`click`, `drag`, `scroll`, `typeText`, `paste`,

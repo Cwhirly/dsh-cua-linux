@@ -62,8 +62,26 @@ class HyprlandBackend(WaylandBackend):
                 minimized=False,
                 workspace=str(workspace.get("name")) if workspace else None,
                 xwayland=bool(client.get("xwayland")),
+                floating=bool(client.get("floating", False)),
             ))
         return windows
+
+    def _dispatch(self, *args: str):
+        return subprocess.run(
+            [self.hyprctl, *args],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=4,
+            check=False,
+        )
+
+    def _raise_floating(self) -> None:
+        for args in (
+            ("dispatch", "hl.dsp.window.bring_to_top()"),
+            ("dispatch", "bringactivetotop"),
+        ):
+            if self._dispatch(*args).returncode == 0:
+                return
 
     def _focus(self, window) -> None:
         if self.hyprctl is None:
@@ -74,14 +92,10 @@ class HyprlandBackend(WaylandBackend):
         )
         detail = ""
         for args in attempts:
-            result = subprocess.run(
-                [self.hyprctl, *args],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                timeout=4,
-                check=False,
-            )
+            result = self._dispatch(*args)
             if result.returncode == 0:
+                if window.floating:
+                    self._raise_floating()
                 return
             detail = result.stderr.decode("utf-8", "replace").strip()
         raise NativeFailure("FOCUS_FAILED", f"Hyprland could not focus the window: {detail or 'command failed'}")

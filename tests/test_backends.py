@@ -50,7 +50,7 @@ class FakeHyprland(HyprlandBackend):
             "address": "0xabc", "class": "foot", "title": "Term", "pid": 12,
             "at": [10, 20], "size": [300, 200], "monitor": 0,
             "workspace": {"name": "1"}, "mapped": True, "hidden": False,
-            "focusHistoryID": 0, "xwayland": False,
+            "focusHistoryID": 0, "xwayland": False, "floating": True,
         }]
 
 
@@ -88,6 +88,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(window.physical_height, 400)
         self.assertTrue(window.focused)
         self.assertFalse(window.minimized)
+        self.assertTrue(window.floating)
 
     def test_niri_window(self):
         window = FakeNiri(Options()).list_windows()[0]
@@ -113,6 +114,19 @@ class HyprlandFocusTests(unittest.TestCase):
         self.assertEqual(
             run.call_args.args[0][1:],
             ["dispatch", 'hl.dsp.focus({ window = "address:0xabc" })'],
+        )
+
+    def test_lua_dispatch_raises_floating_window(self):
+        self.window = Window(
+            id="0xabc", app_id="foot", title="Term", pid=12,
+            x=0, y=0, width=100, height=100, floating=True,
+        )
+        with patch("cua_linux.backends.hyprland.subprocess.run", return_value=SimpleNamespace(returncode=0, stderr=b"")) as run:
+            self.backend._focus(self.window)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(
+            run.call_args_list[1].args[0][1:],
+            ["dispatch", "hl.dsp.window.bring_to_top()"],
         )
 
     def test_legacy_dispatch_is_a_fallback(self):

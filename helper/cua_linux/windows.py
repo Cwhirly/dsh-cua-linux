@@ -20,6 +20,7 @@ class Window:
     minimized: bool = False
     workspace: str | None = None
     xwayland: bool = False
+    floating: bool | None = None
 
     @property
     def physical_x(self) -> int:
