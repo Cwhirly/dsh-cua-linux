@@ -49,6 +49,7 @@ class Catalog:
             try:
                 gi.require_version("GioUnix", "2.0")
                 from gi.repository import GioUnix
+
                 desktop_class = GioUnix.DesktopAppInfo
             except Exception:
                 desktop_class = Gio.DesktopAppInfo
@@ -169,7 +170,9 @@ class Catalog:
                 icon=None,
             )
         label = window.app_id or window.title or "Application"
-        return AppEntry(key=f"app:{label.casefold()}", name=label, desktop_id=None, executable=None, icon=None)
+        return AppEntry(
+            key=f"app:{label.casefold()}", name=label, desktop_id=None, executable=None, icon=None
+        )
 
     def groups(self, windows):
         groups = {}
@@ -270,7 +273,11 @@ class Catalog:
             running = bool(wanted) and any(
                 (self._pid_executable(window.pid) or "").casefold() in wanted for window in windows
             )
-            pids = {window.pid for window in windows if window.pid and (self._pid_executable(window.pid) or "").casefold() in wanted}
+            pids = {
+                window.pid
+                for window in windows
+                if window.pid and (self._pid_executable(window.pid) or "").casefold() in wanted
+            }
             return AppSelection(entry=entry, pids=pids or None, running=running)
         raise NativeFailure("APP_NOT_FOUND", f"No application matched {selector!r}")
 

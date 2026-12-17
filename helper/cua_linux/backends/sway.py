@@ -52,23 +52,27 @@ class SwayBackend(WaylandBackend):
             rect = node.get("rect") or {}
             props = node.get("window_properties") or {}
             app_id = node.get("app_id") or props.get("class") or ""
-            windows.append(Window(
-                id=str(node.get("id")),
-                app_id=str(app_id),
-                title=str(node.get("name") or ""),
-                pid=node.get("pid") if isinstance(node.get("pid"), int) and node.get("pid") > 0 else None,
-                x=float(rect.get("x", 0)),
-                y=float(rect.get("y", 0)),
-                width=float(rect.get("width", 0)),
-                height=float(rect.get("height", 0)),
-                scale=scales.get(output, 1.0),
-                output=current_output,
-                focused=bool(node.get("focused")),
-                visible=bool(node.get("visible", True)),
-                minimized=False,
-                workspace=workspace,
-                xwayland=bool(props) or node.get("shell") == "xwayland",
-            ))
+            windows.append(
+                Window(
+                    id=str(node.get("id")),
+                    app_id=str(app_id),
+                    title=str(node.get("name") or ""),
+                    pid=node.get("pid")
+                    if isinstance(node.get("pid"), int) and node.get("pid") > 0
+                    else None,
+                    x=float(rect.get("x", 0)),
+                    y=float(rect.get("y", 0)),
+                    width=float(rect.get("width", 0)),
+                    height=float(rect.get("height", 0)),
+                    scale=scales.get(output, 1.0),
+                    output=current_output,
+                    focused=bool(node.get("focused")),
+                    visible=bool(node.get("visible", True)),
+                    minimized=False,
+                    workspace=workspace,
+                    xwayland=bool(props) or node.get("shell") == "xwayland",
+                )
+            )
         for child in node.get("nodes") or []:
             self._walk(child, scales, windows, workspace, current_output)
         for child in node.get("floating_nodes") or []:
@@ -93,4 +97,6 @@ class SwayBackend(WaylandBackend):
         )
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()
-            raise NativeFailure("FOCUS_FAILED", f"sway could not focus the window: {detail or 'command failed'}")
+            raise NativeFailure(
+                "FOCUS_FAILED", f"sway could not focus the window: {detail or 'command failed'}"
+            )

@@ -31,8 +31,16 @@ def point(service, params, selected):
             raise NativeFailure("WINDOW_NOT_FOUND", "The element has no window to target")
         center = service.accessibility.element_center(element)
         if center is None:
-            raise NativeFailure("ELEMENT_NO_BOUNDS", "The element has no screen bounds; use a screenshot coordinate instead")
-        return target, (center[0] - target.x) * target.scale, (center[1] - target.y) * target.scale, element
+            raise NativeFailure(
+                "ELEMENT_NO_BOUNDS",
+                "The element has no screen bounds; use a screenshot coordinate instead",
+            )
+        return (
+            target,
+            (center[0] - target.x) * target.scale,
+            (center[1] - target.y) * target.scale,
+            element,
+        )
     if "x" in params and "y" in params:
         target = window(service, params, selected, required=True)
         return target, float(params["x"]), float(params["y"]), None

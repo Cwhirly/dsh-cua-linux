@@ -56,14 +56,29 @@ AX_ROLES = {
 }
 
 ACTIONABLE = {
-    "AXButton", "AXTextField", "AXTextArea", "AXCheckBox", "AXRadioButton",
-    "AXComboBox", "AXMenuItem", "AXLink", "AXTab", "AXRow", "AXSlider",
-    "AXIncrementor", "AXCell",
+    "AXButton",
+    "AXTextField",
+    "AXTextArea",
+    "AXCheckBox",
+    "AXRadioButton",
+    "AXComboBox",
+    "AXMenuItem",
+    "AXLink",
+    "AXTab",
+    "AXRow",
+    "AXSlider",
+    "AXIncrementor",
+    "AXCell",
 }
 
 VALUE_ROLES = {
-    "AXTextField", "AXTextArea", "AXComboBox", "AXSlider", "AXIncrementor",
-    "AXCheckBox", "AXRadioButton",
+    "AXTextField",
+    "AXTextArea",
+    "AXComboBox",
+    "AXSlider",
+    "AXIncrementor",
+    "AXCheckBox",
+    "AXRadioButton",
 }
 
 TRANSPARENT = {"AXGroup", "AXScrollArea"}

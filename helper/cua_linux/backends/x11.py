@@ -33,7 +33,9 @@ class X11Backend(Backend):
         except FileNotFoundError as error:
             raise NativeFailure("MISSING_DEPENDENCY", f"{argv[0]} is not installed") from error
         except subprocess.TimeoutExpired as error:
-            raise NativeFailure("BACKEND_TIMEOUT", f"{argv[0]} did not answer within {timeout:.0f}s") from error
+            raise NativeFailure(
+                "BACKEND_TIMEOUT", f"{argv[0]} did not answer within {timeout:.0f}s"
+            ) from error
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()
             raise NativeFailure("BACKEND_FAILED", f"{argv[0]} failed: {detail or 'command failed'}")
@@ -91,25 +93,32 @@ class X11Backend(Backend):
             try:
                 window_id = f"0x{int(raw_id, 16):x}"
                 pid_value = int(pid)
-                x_value, y_value, width_value, height_value = (int(x), int(y), int(width), int(height))
+                x_value, y_value, width_value, height_value = (
+                    int(x),
+                    int(y),
+                    int(width),
+                    int(height),
+                )
             except ValueError:
                 continue
             app_id = wm_class.rsplit(".", 1)[-1]
             if wm_class.count(".") > 1:
                 app_id = self._window_class(window_id) or app_id
-            windows.append(Window(
-                id=window_id,
-                app_id=app_id,
-                title=title,
-                pid=pid_value if pid_value > 0 else None,
-                x=float(x_value),
-                y=float(y_value),
-                width=float(max(1, width_value)),
-                height=float(max(1, height_value)),
-                scale=1.0,
-                focused=active == window_id,
-                visible=True,
-            ))
+            windows.append(
+                Window(
+                    id=window_id,
+                    app_id=app_id,
+                    title=title,
+                    pid=pid_value if pid_value > 0 else None,
+                    x=float(x_value),
+                    y=float(y_value),
+                    width=float(max(1, width_value)),
+                    height=float(max(1, height_value)),
+                    scale=1.0,
+                    focused=active == window_id,
+                    visible=True,
+                )
+            )
         return windows
 
     def _focus(self, window) -> None:
@@ -119,7 +128,9 @@ class X11Backend(Backend):
 
     def capture(self, window):
         if not self.import_binary:
-            raise NativeFailure("MISSING_DEPENDENCY", "ImageMagick import is required for X11 capture")
+            raise NativeFailure(
+                "MISSING_DEPENDENCY", "ImageMagick import is required for X11 capture"
+            )
         try:
             result = subprocess.run(
                 [self.import_binary, "-window", window.id, "png:-"],
@@ -132,7 +143,9 @@ class X11Backend(Backend):
             raise NativeFailure("CAPTURE_TIMEOUT", "import did not finish within 8s") from error
         if result.returncode != 0 or not result.stdout:
             detail = result.stderr.decode("utf-8", "replace").strip()
-            raise NativeFailure("CAPTURE_FAILED", f"Could not capture the X11 window: {detail or 'no image'}")
+            raise NativeFailure(
+                "CAPTURE_FAILED", f"Could not capture the X11 window: {detail or 'no image'}"
+            )
         width, height = dimensions(result.stdout)
         return result.stdout, width, height
 

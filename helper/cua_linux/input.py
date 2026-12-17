@@ -37,7 +37,9 @@ class _Driver:
                 check=False,
             )
         except subprocess.TimeoutExpired as error:
-            raise NativeFailure("INPUT_TIMEOUT", f"{Path(self.binary).name} exceeded {timeout:.0f}s") from error
+            raise NativeFailure(
+                "INPUT_TIMEOUT", f"{Path(self.binary).name} exceeded {timeout:.0f}s"
+            ) from error
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip().splitlines()
             raise NativeFailure(
@@ -101,7 +103,15 @@ class WlrootsInput(_Driver):
                 if self.type_delay_ms > 0:
                     time.sleep(self.type_delay_ms / 1000)
             return
-        self.run("type", "--delay", str(self.type_delay_ms), "--file", "-", input_text=text, timeout=max(15.0, len(text) / 20))
+        self.run(
+            "type",
+            "--delay",
+            str(self.type_delay_ms),
+            "--file",
+            "-",
+            input_text=text,
+            timeout=max(15.0, len(text) / 20),
+        )
 
 
 class X11Input(_Driver):
@@ -113,7 +123,12 @@ class X11Input(_Driver):
         )
 
     def scroll(self, dx: int, dy: int) -> None:
-        for direction, amount in (("up", max(0, -dy)), ("down", max(0, dy)), ("left", max(0, -dx)), ("right", max(0, dx))):
+        for direction, amount in (
+            ("up", max(0, -dy)),
+            ("down", max(0, dy)),
+            ("left", max(0, -dx)),
+            ("right", max(0, dx)),
+        ):
             for _ in range(amount):
                 self.run("click", SCROLL_BUTTONS[direction])
 
@@ -126,4 +141,12 @@ class X11Input(_Driver):
     def type_text(self, text: str, native_wayland: bool = False) -> None:
         if not text:
             return
-        self.run("type", "--clearmodifiers", "--delay", str(self.type_delay_ms), "--", text, timeout=max(15.0, len(text) / 20))
+        self.run(
+            "type",
+            "--clearmodifiers",
+            "--delay",
+            str(self.type_delay_ms),
+            "--",
+            text,
+            timeout=max(15.0, len(text) / 20),
+        )

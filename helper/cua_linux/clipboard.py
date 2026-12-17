@@ -24,9 +24,13 @@ def _run(
             check=False,
         )
     except FileNotFoundError as error:
-        raise NativeFailure("MISSING_DEPENDENCY", f"{Path(argv[0]).name} is required but was not found") from error
+        raise NativeFailure(
+            "MISSING_DEPENDENCY", f"{Path(argv[0]).name} is required but was not found"
+        ) from error
     except subprocess.TimeoutExpired as error:
-        raise NativeFailure("CLIPBOARD_TIMEOUT", f"{Path(argv[0]).name} exceeded {timeout:.0f}s") from error
+        raise NativeFailure(
+            "CLIPBOARD_TIMEOUT", f"{Path(argv[0]).name} exceeded {timeout:.0f}s"
+        ) from error
 
 
 class WaylandClipboard:
@@ -74,6 +78,8 @@ class X11Clipboard:
             raise NativeFailure("CLIPBOARD_FAILED", "Could not write the clipboard")
 
     def clear(self) -> None:
-        result = _run([self.xclip, "-selection", "clipboard", "-i"], data=b"", timeout=1.0, quiet=True)
+        result = _run(
+            [self.xclip, "-selection", "clipboard", "-i"], data=b"", timeout=1.0, quiet=True
+        )
         if result.returncode != 0:
             return

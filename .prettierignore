@@ -1,0 +1,7 @@
+.direnv/
+.research/
+.venv/
+__pycache__/
+dist/
+node_modules/
+flake.lock

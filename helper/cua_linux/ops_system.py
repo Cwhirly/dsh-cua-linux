@@ -4,17 +4,41 @@ from . import icons
 from .errors import NativeFailure
 
 METHODS = {
-    "getCapabilities", "permissionStatus", "requestPermission",
-    "openPermissionSettings", "applicationIcons", "getHeldInputs",
+    "getCapabilities",
+    "permissionStatus",
+    "requestPermission",
+    "openPermissionSettings",
+    "applicationIcons",
+    "getHeldInputs",
     "releaseHeldInputs",
 }
 
 METHOD_LIST = [
-    "activate", "click", "drag", "findApps", "getActionSchema", "getApp",
-    "getCapabilities", "getState", "invoke", "launchApp", "listActions",
-    "listApps", "listWindows", "mouseMove", "paste", "performAction",
-    "pressKey", "screenshot", "scroll", "selectText", "sendKeyEvent",
-    "setValue", "show", "toggleMouse", "typeText",
+    "activate",
+    "click",
+    "drag",
+    "findApps",
+    "getActionSchema",
+    "getApp",
+    "getCapabilities",
+    "getState",
+    "invoke",
+    "launchApp",
+    "listActions",
+    "listApps",
+    "listWindows",
+    "mouseMove",
+    "paste",
+    "performAction",
+    "pressKey",
+    "screenshot",
+    "scroll",
+    "selectText",
+    "sendKeyEvent",
+    "setValue",
+    "show",
+    "toggleMouse",
+    "typeText",
 ]
 
 
@@ -70,9 +94,7 @@ def handle(service, method, params):
     if method == "applicationIcons":
         paths = params.get("paths") or []
         return {
-            str(path): value
-            for path in paths
-            if (value := icons.resolve(str(path))) is not None
+            str(path): value for path in paths if (value := icons.resolve(str(path))) is not None
         }
 
     if method == "getHeldInputs":

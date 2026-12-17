@@ -29,7 +29,10 @@ class ProtocolTests(unittest.TestCase):
         service = FakeService()
         stdin = io.StringIO('{"type":"inputBlocked","blocked":true}\n')
         stdout = io.StringIO()
-        with patch.object(protocol.sys, "stdin", stdin), patch.object(protocol.sys, "stdout", stdout):
+        with (
+            patch.object(protocol.sys, "stdin", stdin),
+            patch.object(protocol.sys, "stdout", stdout),
+        ):
             protocol.Server(service).serve()
         self.assertTrue(service.blocked)
         self.assertEqual(service.released, 1)
@@ -40,7 +43,10 @@ class ProtocolTests(unittest.TestCase):
         service = FakeService()
         stdin = io.StringIO('{"type":"inputBlocked","blocked":false}\n')
         stdout = io.StringIO()
-        with patch.object(protocol.sys, "stdin", stdin), patch.object(protocol.sys, "stdout", stdout):
+        with (
+            patch.object(protocol.sys, "stdin", stdin),
+            patch.object(protocol.sys, "stdout", stdout),
+        ):
             protocol.Server(service).serve()
         self.assertFalse(service.blocked)
         self.assertEqual(service.released, 0)

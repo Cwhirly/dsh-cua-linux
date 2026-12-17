@@ -29,7 +29,9 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(window.physical_width, 3044)
         self.assertEqual(window.physical_height, 1800)
         self.assertEqual(window.region, "7,7 1522x900")
-        self.assertEqual(window.api("Example")["bounds"], {"x": 14, "y": 14, "width": 3044, "height": 1800})
+        self.assertEqual(
+            window.api("Example")["bounds"], {"x": 14, "y": 14, "width": 3044, "height": 1800}
+        )
 
     def test_global_point_uses_physical_space(self):
         window = make_window()

@@ -1,11 +1,11 @@
 from collections import OrderedDict
 from dataclasses import dataclass
 
+from . import ops_app, ops_input, ops_system, ops_window
 from .accessibility import Accessibility
 from .apps import AppSelection, Catalog
 from .errors import NativeFailure
 from .keyboard import keysym
-from . import ops_app, ops_input, ops_system, ops_window
 
 
 @dataclass
@@ -74,7 +74,10 @@ class Service:
             for window in app_windows:
                 if window.id == str(window_id):
                     return window
-            raise NativeFailure("WINDOW_NOT_FOUND", f"Window {window_id!r} does not belong to the selected application")
+            raise NativeFailure(
+                "WINDOW_NOT_FOUND",
+                f"Window {window_id!r} does not belong to the selected application",
+            )
         if not required:
             return None
         window = self.focused_window(selected, windows)
@@ -93,10 +96,16 @@ class Service:
     def element(self, app_handle: str, snapshot_id: str, element_id: str):
         snapshot = self.snapshots.get(str(snapshot_id))
         if snapshot is None or snapshot.app_handle != app_handle:
-            raise NativeFailure("STALE_SNAPSHOT", "The accessibility snapshot is unknown or expired; read the tree again")
+            raise NativeFailure(
+                "STALE_SNAPSHOT",
+                "The accessibility snapshot is unknown or expired; read the tree again",
+            )
         element = snapshot.elements.get(str(element_id))
         if element is None:
-            raise NativeFailure("STALE_SNAPSHOT", "The element no longer belongs to the latest accessibility snapshot")
+            raise NativeFailure(
+                "STALE_SNAPSHOT",
+                "The element no longer belongs to the latest accessibility snapshot",
+            )
         return element
 
     def held_records(self):
@@ -107,7 +116,11 @@ class Service:
 
     def unhold_key(self, app_handle: str, key: str) -> None:
         for index, record in enumerate(self.held):
-            if record.get("kind") == "key" and record.get("appHandle") == app_handle and record.get("key") == key:
+            if (
+                record.get("kind") == "key"
+                and record.get("appHandle") == app_handle
+                and record.get("key") == key
+            ):
                 del self.held[index]
                 return
 
@@ -136,7 +149,9 @@ class Service:
                 released.append(dict(record))
             except Exception as error:
                 remaining.append(record)
-                errors.append(f"{record.get('kind')} {record.get('key') or record.get('button')}: {error}")
+                errors.append(
+                    f"{record.get('kind')} {record.get('key') or record.get('button')}: {error}"
+                )
         self.held = remaining
         if errors:
             raise NativeFailure("INPUT_CLEANUP_FAILED", "Could not release: " + "; ".join(errors))

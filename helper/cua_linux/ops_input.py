@@ -7,8 +7,15 @@ from .ops_common import focus, point, selection
 from .ops_common import window as resolve_window
 
 METHODS = {
-    "mouseMove", "toggleMouse", "click", "drag", "scroll", "typeText",
-    "paste", "pressKey", "sendKeyEvent",
+    "mouseMove",
+    "toggleMouse",
+    "click",
+    "drag",
+    "scroll",
+    "typeText",
+    "paste",
+    "pressKey",
+    "sendKeyEvent",
 }
 
 
@@ -48,13 +55,15 @@ def handle(service, method, params):
         if str(params.get("direction")) == "down":
             focus(service, target)
             driver.down(button)
-            service.hold({
-                "kind": "mouse",
-                "appHandle": str(params.get("appHandle")),
-                "windowId": target.id,
-                "button": button,
-                "mode": "system",
-            })
+            service.hold(
+                {
+                    "kind": "mouse",
+                    "appHandle": str(params.get("appHandle")),
+                    "windowId": target.id,
+                    "button": button,
+                    "mode": "system",
+                }
+            )
         else:
             driver.up(button)
             service.unhold_mouse(str(params.get("appHandle")), target.id, button)
@@ -180,7 +189,9 @@ def _paste(service, params):
     driver = service.backend.input()
     clipboard = service.backend.clipboard()
     text = str(params.get("text") or "")
-    mime = "text/html" if str(params.get("format") or "text") == "html" else "text/plain;charset=utf-8"
+    mime = (
+        "text/html" if str(params.get("format") or "text") == "html" else "text/plain;charset=utf-8"
+    )
     limit = int(params.get("maxClipboardBytes") or 32 * 1024 * 1024)
     timeout = max(0.1, int(params.get("pasteReadTimeoutMs") or 1000) / 1000)
     previous = None

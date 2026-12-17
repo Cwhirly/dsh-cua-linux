@@ -39,12 +39,16 @@ class WaylandBackend(Backend):
                 check=False,
             )
         except FileNotFoundError as error:
-            raise NativeFailure("MISSING_DEPENDENCY", "grim is required for window capture") from error
+            raise NativeFailure(
+                "MISSING_DEPENDENCY", "grim is required for window capture"
+            ) from error
         except subprocess.TimeoutExpired as error:
             raise NativeFailure("CAPTURE_TIMEOUT", "grim did not finish within 8s") from error
         if result.returncode != 0 or not result.stdout:
             detail = result.stderr.decode("utf-8", "replace").strip()
-            raise NativeFailure("CAPTURE_FAILED", f"grim could not capture the window: {detail or 'no image'}")
+            raise NativeFailure(
+                "CAPTURE_FAILED", f"grim could not capture the window: {detail or 'no image'}"
+            )
         width, height = dimensions(result.stdout)
         return result.stdout, width, height
 

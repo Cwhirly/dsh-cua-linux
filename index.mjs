@@ -11,11 +11,31 @@ import {
 } from './lib/shared.mjs'
 
 const METHODS = [
-  'activate', 'click', 'drag', 'findApps', 'getActionSchema', 'getApp',
-  'getCapabilities', 'getState', 'invoke', 'launchApp', 'listActions',
-  'listApps', 'listWindows', 'mouseMove', 'paste', 'performAction',
-  'pressKey', 'screenshot', 'scroll', 'selectText', 'sendKeyEvent',
-  'setValue', 'show', 'toggleMouse', 'typeText',
+  'activate',
+  'click',
+  'drag',
+  'findApps',
+  'getActionSchema',
+  'getApp',
+  'getCapabilities',
+  'getState',
+  'invoke',
+  'launchApp',
+  'listActions',
+  'listApps',
+  'listWindows',
+  'mouseMove',
+  'paste',
+  'performAction',
+  'pressKey',
+  'screenshot',
+  'scroll',
+  'selectText',
+  'sendKeyEvent',
+  'setValue',
+  'show',
+  'toggleMouse',
+  'typeText',
 ]
 
 const CAPABILITIES = {
@@ -30,13 +50,7 @@ const CAPABILITIES = {
 
 export const name = 'cua-linux'
 
-export const inject = [
-  'computerUse',
-  'tools',
-  'systemPrompt',
-  'subprocess',
-  'agents',
-]
+export const inject = ['computerUse', 'tools', 'systemPrompt', 'subprocess', 'agents']
 
 export const Config = Schema.object({
   ...CuaConfigFields,
@@ -60,8 +74,7 @@ export async function apply(ctx, config) {
   const helperPath = resolve(
     config.helperPath ?? fileURLToPath(new URL('./helper/cua_helper.py', import.meta.url)),
   )
-  if (!isAbsolute(helperPath))
-    throw new Error('Linux CUA helperPath must be absolute')
+  if (!isAbsolute(helperPath)) throw new Error('Linux CUA helperPath must be absolute')
 
   const helperOptions = {
     pythonPath: config.pythonPath,
@@ -88,11 +101,8 @@ export async function apply(ctx, config) {
       channel.done.then(forget, forget)
       return channel
     },
-    getGuidance: (_kind, systemInput) => linuxGuidance(
-      COMMON_GUIDANCE,
-      PLATFORM_INPUT_NOTES,
-      systemInput,
-    ),
+    getGuidance: (_kind, systemInput) =>
+      linuxGuidance(COMMON_GUIDANCE, PLATFORM_INPUT_NOTES, systemInput),
     capabilities: CAPABILITIES,
     acceptsPidSelector: true,
     heldInputState: true,
@@ -100,10 +110,13 @@ export async function apply(ctx, config) {
   })
 
   if (preference && config.blockSystemInput === undefined) {
-    ctx.effect(() => preference.onChange(() => {
-      const blocked = inputBlocked()
-      for (const channel of channels)
-        channel.control({ type: 'inputBlocked', blocked })
-    }), 'cua-linux.input-preference')
+    ctx.effect(
+      () =>
+        preference.onChange(() => {
+          const blocked = inputBlocked()
+          for (const channel of channels) channel.control({ type: 'inputBlocked', blocked })
+        }),
+      'cua-linux.input-preference',
+    )
   }
 }

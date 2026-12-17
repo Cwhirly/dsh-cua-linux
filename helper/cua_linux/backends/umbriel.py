@@ -16,7 +16,9 @@ class UmbrielBackend(WaylandBackend):
 
     def _json(self, *args: str):
         if self.umbriel is None:
-            raise NativeFailure("MISSING_DEPENDENCY", "The Umbriel compositor command is not on PATH")
+            raise NativeFailure(
+                "MISSING_DEPENDENCY", "The Umbriel compositor command is not on PATH"
+            )
         try:
             result = subprocess.run(
                 [self.umbriel, *args],
@@ -26,7 +28,9 @@ class UmbrielBackend(WaylandBackend):
                 check=False,
             )
         except subprocess.TimeoutExpired as error:
-            raise NativeFailure("BACKEND_TIMEOUT", "umbriel IPC did not answer within 4s") from error
+            raise NativeFailure(
+                "BACKEND_TIMEOUT", "umbriel IPC did not answer within 4s"
+            ) from error
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()
             raise NativeFailure("BACKEND_FAILED", f"umbriel {' '.join(args)} failed: {detail}")
@@ -50,23 +54,27 @@ class UmbrielBackend(WaylandBackend):
         windows: list[Window] = []
         for row in rows:
             output = row.get("output") or ""
-            windows.append(Window(
-                id=str(row.get("id", "")),
-                app_id=str(row.get("app_id") or ""),
-                title=str(row.get("title") or ""),
-                pid=row.get("pid") if isinstance(row.get("pid"), int) and row.get("pid") > 0 else None,
-                x=float(row.get("x", 0)),
-                y=float(row.get("y", 0)),
-                width=float(row.get("w", 0)),
-                height=float(row.get("h", 0)),
-                scale=scales.get(output, 1.0),
-                output=output or None,
-                focused=bool(row.get("active")),
-                visible=bool(row.get("visible")),
-                minimized=bool(row.get("minimized")),
-                workspace=row.get("workspace"),
-                xwayland=bool(row.get("xwayland")),
-            ))
+            windows.append(
+                Window(
+                    id=str(row.get("id", "")),
+                    app_id=str(row.get("app_id") or ""),
+                    title=str(row.get("title") or ""),
+                    pid=row.get("pid")
+                    if isinstance(row.get("pid"), int) and row.get("pid") > 0
+                    else None,
+                    x=float(row.get("x", 0)),
+                    y=float(row.get("y", 0)),
+                    width=float(row.get("w", 0)),
+                    height=float(row.get("h", 0)),
+                    scale=scales.get(output, 1.0),
+                    output=output or None,
+                    focused=bool(row.get("active")),
+                    visible=bool(row.get("visible")),
+                    minimized=bool(row.get("minimized")),
+                    workspace=row.get("workspace"),
+                    xwayland=bool(row.get("xwayland")),
+                )
+            )
         return windows
 
     def _focus(self, window) -> None:
@@ -79,7 +87,9 @@ class UmbrielBackend(WaylandBackend):
 
     def _msg(self, action: str, *args: str) -> None:
         if self.umbriel is None:
-            raise NativeFailure("MISSING_DEPENDENCY", "The Umbriel compositor command is not on PATH")
+            raise NativeFailure(
+                "MISSING_DEPENDENCY", "The Umbriel compositor command is not on PATH"
+            )
         try:
             result = subprocess.run(
                 [self.umbriel, "msg", action, *args],
@@ -92,4 +102,6 @@ class UmbrielBackend(WaylandBackend):
             raise NativeFailure("BACKEND_TIMEOUT", "umbriel did not answer within 4s") from error
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()
-            raise NativeFailure("FOCUS_FAILED", f"umbriel {action} failed: {detail or 'command failed'}")
+            raise NativeFailure(
+                "FOCUS_FAILED", f"umbriel {action} failed: {detail or 'command failed'}"
+            )

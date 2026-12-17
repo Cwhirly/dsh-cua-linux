@@ -105,10 +105,7 @@ def _window_offset(frame_bounds: dict | None, window) -> tuple[float, float]:
     if window is None or frame_bounds is None:
         return (0.0, 0.0)
     near_origin = abs(frame_bounds["x"]) <= 3 and abs(frame_bounds["y"]) <= 3
-    near_window = (
-        abs(frame_bounds["x"] - window.x) <= 3
-        and abs(frame_bounds["y"] - window.y) <= 3
-    )
+    near_window = abs(frame_bounds["x"] - window.x) <= 3 and abs(frame_bounds["y"] - window.y) <= 3
     if not near_origin or (near_window and (abs(window.x) > 3 or abs(window.y) > 3)):
         return (0.0, 0.0)
     shadow_x = max(0, frame_bounds["width"] - window.width) / 2
@@ -174,13 +171,29 @@ class Accessibility:
             if name == window.title:
                 return child
         for child, name in candidates:
-            if name and window.title and (name.casefold() in window.title.casefold() or window.title.casefold() in name.casefold()):
+            if (
+                name
+                and window.title
+                and (
+                    name.casefold() in window.title.casefold()
+                    or window.title.casefold() in name.casefold()
+                )
+            ):
                 return child
         return candidates[0][0] if candidates else app
 
-    def snapshot(self, app, window, *, max_elements: int, max_depth: int,
-                 include_menus: bool, details: bool, deadline: float | None = None,
-                 windows=None) -> Tree:
+    def snapshot(
+        self,
+        app,
+        window,
+        *,
+        max_elements: int,
+        max_depth: int,
+        include_menus: bool,
+        details: bool,
+        deadline: float | None = None,
+        windows=None,
+    ) -> Tree:
         if not self.enabled or app is None:
             return Tree(text="", elements={}, truncated=False, unreadable=False)
         root = self.window_root(app, window)
@@ -197,8 +210,14 @@ class Accessibility:
         initial_offset = _window_offset(root_bounds, window)
         initial_scale = window.scale if window is not None else 1.0
 
-        def walk(node, depth: int, level: int, window_id: str | None,
-                 offset: tuple[float, float], scale: float) -> None:
+        def walk(
+            node,
+            depth: int,
+            level: int,
+            window_id: str | None,
+            offset: tuple[float, float],
+            scale: float,
+        ) -> None:
             nonlocal visited, truncated, unreadable
             if visited >= max_elements or depth > max_depth or time.monotonic() > deadline:
                 truncated = True
@@ -212,7 +231,12 @@ class Accessibility:
                 unreadable = True
                 return
             matched_window = None
-            if window_id is None and windows is not None and ax_role in {"AXWindow", "AXSheet"} and name in window_map:
+            if (
+                window_id is None
+                and windows is not None
+                and ax_role in {"AXWindow", "AXSheet"}
+                and name in window_map
+            ):
                 matched_window = window_map[name]
                 window_id = matched_window.id
                 offset = _window_offset(_bounds_of(node), matched_window)
@@ -247,7 +271,12 @@ class Accessibility:
                     "x": int(bounds["x"] + offset[0]),
                     "y": int(bounds["y"] + offset[1]),
                 }
-            if matched_window is None and depth == 0 and window is not None and ax_role in {"AXWindow", "AXSheet"}:
+            if (
+                matched_window is None
+                and depth == 0
+                and window is not None
+                and ax_role in {"AXWindow", "AXSheet"}
+            ):
                 matched_window = window
                 scale = matched_window.scale
             if matched_window is not None and ax_role in {"AXWindow", "AXSheet"}:
@@ -262,9 +291,21 @@ class Accessibility:
             if value is None:
                 value = _value_of(node)
             addressable = bool(actions) or writable or ax_role in ACTIONABLE
-            meaningful = bool(name or value or actions or not enabled or focused or selected or expanded is not None)
+            meaningful = bool(
+                name
+                or value
+                or actions
+                or not enabled
+                or focused
+                or selected
+                or expanded is not None
+            )
             transparent = ax_role in TRANSPARENT and not meaningful and not addressable
-            skip = transparent or (not addressable and not meaningful and ax_role not in {"AXWindow", "AXSheet", "AXApplication"})
+            skip = transparent or (
+                not addressable
+                and not meaningful
+                and ax_role not in {"AXWindow", "AXSheet", "AXApplication"}
+            )
             if not showing and ax_role not in {"AXApplication", "AXWindow", "AXSheet"}:
                 skip = True
             next_level = level
@@ -299,9 +340,17 @@ class Accessibility:
                     parts.append(json.dumps(name, ensure_ascii=False))
                 if value is not None and value != name:
                     parts.append(f"= {json.dumps(value, ensure_ascii=False)}")
-                shown_actions = actions if details else [a for a in actions if a.casefold() not in {"click", "press", "activate"}]
+                shown_actions = (
+                    actions
+                    if details
+                    else [a for a in actions if a.casefold() not in {"click", "press", "activate"}]
+                )
                 if shown_actions:
-                    parts.append("actions=[" + ",".join(json.dumps(a, ensure_ascii=False) for a in shown_actions) + "]")
+                    parts.append(
+                        "actions=["
+                        + ",".join(json.dumps(a, ensure_ascii=False) for a in shown_actions)
+                        + "]"
+                    )
                 if details and bounds:
                     parts.append(
                         f"bounds=[{round(bounds['x'] * scale)},{round(bounds['y'] * scale)},"
@@ -329,7 +378,9 @@ class Accessibility:
                     walk(child, depth + 1, next_level, window_id, offset, scale)
 
         try:
-            walk(root, 0, 0, window.id if window is not None else None, initial_offset, initial_scale)
+            walk(
+                root, 0, 0, window.id if window is not None else None, initial_offset, initial_scale
+            )
         except Exception:
             unreadable = True
         text = "\n".join(lines)
@@ -377,8 +428,14 @@ class Accessibility:
             return False
         return False
 
-    def select_text(self, element: Element, text: str, prefix: str | None = None,
-                    suffix: str | None = None, selection_type: str = "text") -> bool:
+    def select_text(
+        self,
+        element: Element,
+        text: str,
+        prefix: str | None = None,
+        suffix: str | None = None,
+        selection_type: str = "text",
+    ) -> bool:
         try:
             iface = element.node.get_text_iface()
             if iface is None:
@@ -396,9 +453,15 @@ class Accessibility:
                 occurrences.append(index)
                 start = index + max(1, len(text))
             if prefix:
-                occurrences = [i for i in occurrences if full[max(0, i - len(prefix)):i] == prefix]
+                occurrences = [
+                    i for i in occurrences if full[max(0, i - len(prefix)) : i] == prefix
+                ]
             if suffix:
-                occurrences = [i for i in occurrences if full[i + len(text):i + len(text) + len(suffix)] == suffix]
+                occurrences = [
+                    i
+                    for i in occurrences
+                    if full[i + len(text) : i + len(text) + len(suffix)] == suffix
+                ]
             if len(occurrences) != 1:
                 return False
             index = occurrences[0]

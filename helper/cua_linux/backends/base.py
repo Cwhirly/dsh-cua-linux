@@ -58,4 +58,4 @@ class Backend(ABC):
         return self.name
 
     def close(self) -> None:
-        pass
+        return None

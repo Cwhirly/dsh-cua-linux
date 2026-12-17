@@ -11,15 +11,32 @@ class FakeDriver:
     def __init__(self):
         self.calls = []
 
-    def move(self, x, y): self.calls.append(("move", round(x), round(y)))
-    def click(self, button, count, hold): self.calls.append(("click", button, count, hold))
-    def down(self, button): self.calls.append(("down", button))
-    def up(self, button): self.calls.append(("up", button))
-    def scroll(self, dx, dy): self.calls.append(("scroll", dx, dy))
-    def key(self, value): self.calls.append(("key", value))
-    def key_down(self, value): self.calls.append(("key_down", value))
-    def key_up(self, value): self.calls.append(("key_up", value))
-    def type_text(self, text): self.calls.append(("type_text", text))
+    def move(self, x, y):
+        self.calls.append(("move", round(x), round(y)))
+
+    def click(self, button, count, hold):
+        self.calls.append(("click", button, count, hold))
+
+    def down(self, button):
+        self.calls.append(("down", button))
+
+    def up(self, button):
+        self.calls.append(("up", button))
+
+    def scroll(self, dx, dy):
+        self.calls.append(("scroll", dx, dy))
+
+    def key(self, value):
+        self.calls.append(("key", value))
+
+    def key_down(self, value):
+        self.calls.append(("key_down", value))
+
+    def key_up(self, value):
+        self.calls.append(("key_up", value))
+
+    def type_text(self, text):
+        self.calls.append(("type_text", text))
 
 
 class FakeClipboard:
@@ -27,11 +44,15 @@ class FakeClipboard:
         self.value = None
         self.writes = []
 
-    def read(self, max_bytes, timeout=1): return self.value
+    def read(self, max_bytes, timeout=1):
+        return self.value
+
     def write(self, text, mime="text/plain", timeout=2):
         self.writes.append((text, mime))
         self.value = text
-    def clear(self): self.value = None
+
+    def clear(self):
+        self.value = None
 
 
 class FakeBackend:
@@ -40,53 +61,100 @@ class FakeBackend:
         self.clipboard_value = FakeClipboard()
         self.activated = []
 
-    def list_windows(self): return [WINDOW]
-    def input(self): return self.driver
-    def clipboard(self): return self.clipboard_value
+    def list_windows(self):
+        return [WINDOW]
+
+    def input(self):
+        return self.driver
+
+    def clipboard(self):
+        return self.clipboard_value
+
     def activate(self, window):
         self.activated.append(window.id)
         return True
-    def show(self, window): return self.activate(window)
-    def capture(self, window): return b"\x89PNG\r\n\x1a\n" + b"\x00" * 17, 200, 100
+
+    def show(self, window):
+        return self.activate(window)
+
+    def capture(self, window):
+        return b"\x89PNG\r\n\x1a\n" + b"\x00" * 17, 200, 100
+
     def permissions(self):
         return {"accessibility": True, "screenRecording": True, "sessionLocked": False}
-    def describe(self): return "fake"
-    def close(self): pass
+
+    def describe(self):
+        return "fake"
+
+    def close(self):
+        pass
 
 
 class FakeCatalog:
     def __init__(self):
         self.entry = AppEntry("test.desktop", "Test", "test.desktop", "/usr/bin/test", "theme:test")
-    def entry_for_window(self, window): return self.entry
-    def resolve(self, selector, windows): return AppSelection(self.entry, {10}, True)
-    def launch(self, selected): pass
-    def wait_for_windows(self, backend, key, timeout=5): return True
+
+    def entry_for_window(self, window):
+        return self.entry
+
+    def resolve(self, selector, windows):
+        return AppSelection(self.entry, {10}, True)
+
+    def launch(self, selected):
+        pass
+
+    def wait_for_windows(self, backend, key, timeout=5):
+        return True
 
 
 class FakeAccessibility:
     def __init__(self):
         self.elements = {}
 
-    def app_for(self, pid, title=""): return object()
+    def app_for(self, pid, title=""):
+        return object()
 
     def snapshot(self, app, window, **kwargs):
-        element = Element(object(), "AXButton", "Open", {"x": 20, "y": 30, "width": 40, "height": 20}, ["click"], "win-1")
+        element = Element(
+            object(),
+            "AXButton",
+            "Open",
+            {"x": 20, "y": 30, "width": 40, "height": 20},
+            ["click"],
+            "win-1",
+        )
         self.elements = {"e1": element}
-        return Tree(text="- AXWindow \"Example\"\n  - AXButton [e1] \"Open\"", elements=self.elements)
+        return Tree(text='- AXWindow "Example"\n  - AXButton [e1] "Open"', elements=self.elements)
 
     def element_center(self, element):
         bounds = element.bounds
         return (bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2)
 
-    def invoke(self, element, action=None): return True
-    def invoke_action(self, element, action=None): return True
-    def set_value(self, element, value): return True
-    def select_text(self, element, text, prefix=None, suffix=None, selection_type="text"): return True
+    def invoke(self, element, action=None):
+        return True
+
+    def invoke_action(self, element, action=None):
+        return True
+
+    def set_value(self, element, value):
+        return True
+
+    def select_text(self, element, text, prefix=None, suffix=None, selection_type="text"):
+        return True
 
 
 WINDOW = Window(
-    id="win-1", app_id="test", title="Example", pid=10,
-    x=10, y=20, width=100, height=50, scale=2.0, focused=True, visible=True,
+    id="win-1",
+    app_id="test",
+    title="Example",
+    pid=10,
+    x=10,
+    y=20,
+    width=100,
+    height=50,
+    scale=2.0,
+    focused=True,
+    visible=True,
 )
 
 
@@ -120,7 +188,10 @@ class ServiceTests(unittest.TestCase):
     def test_element_click_converts_screen_logical_center(self):
         state = self.call("getState", windowId="win-1", maxElements=10, maxDepth=3)
         result = self.call(
-            "click", windowId="win-1", snapshotId=state["snapshotId"], elementId="e1",
+            "click",
+            windowId="win-1",
+            snapshotId=state["snapshotId"],
+            elementId="e1",
         )
         self.assertTrue(result["dispatched"])
         self.assertIn(("move", 80, 80), self.backend.driver.calls)

@@ -120,11 +120,30 @@ then `SWAYSOCK`, `HYPRLAND_INSTANCE_SIGNATURE`, `NIRI_SOCKET`, and finally
   needs no such OS grant. Remove this adapter once the shared layer defines a
   Linux platform.
 
+## Development
+
+The Nix flake provides Python with PyGObject, Node, Ruff, Prettier, nixfmt,
+actionlint and just. Enter the shell with `nix develop`, or run `direnv allow`
+once to load it automatically. Run `just hooks` once per clone to install the
+Conventional Commit message hook.
+
+| Command | Purpose |
+| --- | --- |
+| `just fmt` | Format Python, JavaScript/JSON and Nix |
+| `just lint` | Check formatting, Ruff and workflow files |
+| `just test` | Run the Python unit tests |
+| `just check` | `lint` + `test` |
+| `just contract` | Check the helper against an installed DSH protocol package |
+| `just verify` | `check` + `contract` |
+
+CI runs `just lint`, `just test` and checks commit messages in the pushed or
+pull-request range.
+
 ## Tests
 
 ```sh
-GSETTINGS_BACKEND=memory PYTHONPATH=helper /usr/bin/python3 -m unittest discover -s tests -t .
-node tests/contract.mjs
+just test
+just contract
 ```
 
 `contract.mjs` validates helper replies against
@@ -132,7 +151,7 @@ node tests/contract.mjs
 `DSH_INSTALL_DIR`:
 
 ```sh
-DSH_INSTALL_DIR=$(dirname "$(dirname "$(readlink -f "$(command -v dsh)")")") node tests/contract.mjs
+DSH_INSTALL_DIR=$(dirname "$(dirname "$(readlink -f "$(command -v dsh)")")") PYTHON=/usr/bin/python3 node tests/contract.mjs
 ```
 
 `tests/gtk_fixture.py` is a GTK3 window for manual AT-SPI and input checks in a

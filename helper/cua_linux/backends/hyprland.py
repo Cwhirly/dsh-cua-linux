@@ -37,7 +37,9 @@ class HyprlandBackend(WaylandBackend):
 
     def list_windows(self):
         monitors = self._json("monitors")
-        scales = {int(monitor.get("id", -1)): float(monitor.get("scale") or 1.0) for monitor in monitors}
+        scales = {
+            int(monitor.get("id", -1)): float(monitor.get("scale") or 1.0) for monitor in monitors
+        }
         clients = self._json("clients")
         windows: list[Window] = []
         for client in clients:
@@ -46,24 +48,30 @@ class HyprlandBackend(WaylandBackend):
             at = client.get("at") or [0, 0]
             size = client.get("size") or [0, 0]
             workspace = client.get("workspace") or {}
-            windows.append(Window(
-                id=str(client.get("address") or ""),
-                app_id=str(client.get("class") or ""),
-                title=str(client.get("title") or ""),
-                pid=client.get("pid") if isinstance(client.get("pid"), int) and client.get("pid") > 0 else None,
-                x=float(at[0]),
-                y=float(at[1]),
-                width=float(size[0]),
-                height=float(size[1]),
-                scale=scales.get(int(client.get("monitor", -1)), 1.0),
-                output=str(client.get("monitor")) if client.get("monitor") is not None else None,
-                focused=client.get("focusHistoryID") == 0,
-                visible=not bool(client.get("hidden", False)),
-                minimized=False,
-                workspace=str(workspace.get("name")) if workspace else None,
-                xwayland=bool(client.get("xwayland")),
-                floating=bool(client.get("floating", False)),
-            ))
+            windows.append(
+                Window(
+                    id=str(client.get("address") or ""),
+                    app_id=str(client.get("class") or ""),
+                    title=str(client.get("title") or ""),
+                    pid=client.get("pid")
+                    if isinstance(client.get("pid"), int) and client.get("pid") > 0
+                    else None,
+                    x=float(at[0]),
+                    y=float(at[1]),
+                    width=float(size[0]),
+                    height=float(size[1]),
+                    scale=scales.get(int(client.get("monitor", -1)), 1.0),
+                    output=str(client.get("monitor"))
+                    if client.get("monitor") is not None
+                    else None,
+                    focused=client.get("focusHistoryID") == 0,
+                    visible=not bool(client.get("hidden", False)),
+                    minimized=False,
+                    workspace=str(workspace.get("name")) if workspace else None,
+                    xwayland=bool(client.get("xwayland")),
+                    floating=bool(client.get("floating", False)),
+                )
+            )
         return windows
 
     def _dispatch(self, *args: str):
@@ -98,4 +106,6 @@ class HyprlandBackend(WaylandBackend):
                     self._raise_floating()
                 return
             detail = result.stderr.decode("utf-8", "replace").strip()
-        raise NativeFailure("FOCUS_FAILED", f"Hyprland could not focus the window: {detail or 'command failed'}")
+        raise NativeFailure(
+            "FOCUS_FAILED", f"Hyprland could not focus the window: {detail or 'command failed'}"
+        )

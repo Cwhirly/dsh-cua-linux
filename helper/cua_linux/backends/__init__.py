@@ -2,9 +2,8 @@ import os
 
 from ..errors import NativeFailure
 from .hyprland import HyprlandBackend
-from .umbriel import UmbrielBackend
 from .sway import SwayBackend
-from .wayland import WaylandBackend
+from .umbriel import UmbrielBackend
 
 
 def _detect(env) -> str:
@@ -36,8 +35,10 @@ def create_backend(name: str, options, env=None):
         return HyprlandBackend(options)
     if selected == "x11":
         from .x11 import X11Backend
+
         return X11Backend(options)
     if selected == "niri":
         from .niri import NiriBackend
+
         return NiriBackend(options)
     raise NativeFailure("UNSUPPORTED_BACKEND", f"Unknown Linux CUA backend {selected!r}")

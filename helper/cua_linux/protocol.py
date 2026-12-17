@@ -32,7 +32,15 @@ class Server:
         if not isinstance(request_id, str) or not isinstance(method, str):
             return
         if self.active_id is not None:
-            self.emit({"id": request_id, "error": {"code": "NATIVE_BUSY", "message": "Another operation is still running"}})
+            self.emit(
+                {
+                    "id": request_id,
+                    "error": {
+                        "code": "NATIVE_BUSY",
+                        "message": "Another operation is still running",
+                    },
+                }
+            )
             return
         cancel = threading.Event()
         self.active_id = request_id
@@ -40,19 +48,27 @@ class Server:
 
         def run():
             try:
-                result = self.service.dispatch(method, params if isinstance(params, dict) else {}, cancel)
+                result = self.service.dispatch(
+                    method, params if isinstance(params, dict) else {}, cancel
+                )
                 self.finish(request_id, {"id": request_id, "result": result})
             except NativeFailure as failure:
-                self.finish(request_id, {
-                    "id": request_id,
-                    "error": {"code": failure.code, "message": failure.message},
-                })
+                self.finish(
+                    request_id,
+                    {
+                        "id": request_id,
+                        "error": {"code": failure.code, "message": failure.message},
+                    },
+                )
             except Exception as error:
                 traceback.print_exc(file=sys.stderr)
-                self.finish(request_id, {
-                    "id": request_id,
-                    "error": {"code": "NATIVE_ERROR", "message": str(error)},
-                })
+                self.finish(
+                    request_id,
+                    {
+                        "id": request_id,
+                        "error": {"code": "NATIVE_ERROR", "message": str(error)},
+                    },
+                )
 
         self.worker = threading.Thread(target=run, name="cua-operation", daemon=True)
         self.worker.start()
@@ -74,7 +90,9 @@ class Server:
         try:
             self.service.release_inputs()
         except Exception as error:
-            print(f"[cua-linux] could not release held inputs: {error}", file=sys.stderr, flush=True)
+            print(
+                f"[cua-linux] could not release held inputs: {error}", file=sys.stderr, flush=True
+            )
 
     def set_input_blocked(self, blocked: bool) -> None:
         release = False

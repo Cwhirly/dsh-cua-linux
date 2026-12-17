@@ -117,6 +117,23 @@ provider 支持这些配置：
   风格的“系统权限”卡片；这不代表 Linux 需要 macOS 授权。共享层加入 Linux
   平台后可以去掉这个兼容层。
 
+## 开发环境
+
+Nix flake 提供带 PyGObject 的 Python、Node、Ruff、Prettier、nixfmt、actionlint
+和 just。用 `nix develop` 进入，或运行一次 `direnv allow` 让 direnv 自动加载。
+每个克隆运行一次 `just hooks` 安装约定式提交检查 hook。
+
+| 命令 | 用途 |
+| --- | --- |
+| `just fmt` | 格式化 Python、JavaScript/JSON 和 Nix |
+| `just lint` | 检查格式、Ruff 和工作流文件 |
+| `just test` | 运行 Python 单元测试 |
+| `just check` | `lint` + `test` |
+| `just contract` | 用已安装的 DSH 协议包检查 helper |
+| `just verify` | `check` + `contract` |
+
+CI 会运行 `just lint`、`just test`，并检查推送或 pull request 范围内的提交信息。
+
 ## 验证
 
 本仓库自带：
@@ -127,15 +144,15 @@ provider 支持这些配置：
   校验能力、应用、窗口、无障碍状态、截图和动作 schema 的返回值。
 
 ```sh
-GSETTINGS_BACKEND=memory PYTHONPATH=helper /usr/bin/python3 -m unittest discover -s tests -t .
-node tests/contract.mjs
+just test
+just contract
 ```
 
 `contract.mjs` 需要能解析官方 `@deepseek-ai/dsh-cua`。在 DSH 启动的 shell 里
 直接运行，或设置 `DSH_INSTALL_DIR` 后运行：
 
 ```sh
-DSH_INSTALL_DIR=$(dirname "$(dirname "$(readlink -f "$(command -v dsh)")")") node tests/contract.mjs
+DSH_INSTALL_DIR=$(dirname "$(dirname "$(readlink -f "$(command -v dsh)")")") PYTHON=/usr/bin/python3 node tests/contract.mjs
 ```
 
 `tests/gtk_fixture.py` 是一个用于无头 Umbriel 会话手工验证 AT-SPI 和输入的

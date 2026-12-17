@@ -15,12 +15,25 @@ class FakeUmbriel(UmbrielBackend):
     def _json(self, *args):
         if args[0] == "outputs":
             return [{"name": "eDP-1", "enabled": True, "scale": 2.0}]
-        return [{
-            "id": "win-1", "app_id": "firefox", "title": "Firefox", "pid": 9,
-            "x": 7, "y": 7, "w": 100, "h": 50, "output": "eDP-1",
-            "active": True, "focused": True, "visible": True, "minimized": False,
-            "workspace": "ws-1", "xwayland": False,
-        }]
+        return [
+            {
+                "id": "win-1",
+                "app_id": "firefox",
+                "title": "Firefox",
+                "pid": 9,
+                "x": 7,
+                "y": 7,
+                "w": 100,
+                "h": 50,
+                "output": "eDP-1",
+                "active": True,
+                "focused": True,
+                "visible": True,
+                "minimized": False,
+                "workspace": "ws-1",
+                "xwayland": False,
+            }
+        ]
 
 
 class FakeSway(SwayBackend):
@@ -29,17 +42,31 @@ class FakeSway(SwayBackend):
             return [{"name": "DP-1", "scale": 2.0}]
         return {
             "type": "root",
-            "nodes": [{
-                "type": "output", "name": "DP-1",
-                "nodes": [{
-                    "type": "workspace", "name": "1",
-                    "nodes": [{
-                        "type": "con", "id": 4, "name": "Term", "app_id": "foot",
-                        "pid": 12, "window": 3, "rect": {"x": 10, "y": 20, "width": 300, "height": 200},
-                        "focused": True, "visible": True,
-                    }],
-                }],
-            }],
+            "nodes": [
+                {
+                    "type": "output",
+                    "name": "DP-1",
+                    "nodes": [
+                        {
+                            "type": "workspace",
+                            "name": "1",
+                            "nodes": [
+                                {
+                                    "type": "con",
+                                    "id": 4,
+                                    "name": "Term",
+                                    "app_id": "foot",
+                                    "pid": 12,
+                                    "window": 3,
+                                    "rect": {"x": 10, "y": 20, "width": 300, "height": 200},
+                                    "focused": True,
+                                    "visible": True,
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
         }
 
 
@@ -47,18 +74,38 @@ class FakeHyprland(HyprlandBackend):
     def _json(self, *args):
         if args[0] == "monitors":
             return [{"id": 0, "scale": 2.0}]
-        return [{
-            "address": "0xabc", "class": "foot", "title": "Term", "pid": 12,
-            "at": [10, 20], "size": [300, 200], "monitor": 0,
-            "workspace": {"name": "1"}, "mapped": True, "hidden": False,
-            "focusHistoryID": 0, "xwayland": False, "floating": True,
-        }]
+        return [
+            {
+                "address": "0xabc",
+                "class": "foot",
+                "title": "Term",
+                "pid": 12,
+                "at": [10, 20],
+                "size": [300, 200],
+                "monitor": 0,
+                "workspace": {"name": "1"},
+                "mapped": True,
+                "hidden": False,
+                "focusHistoryID": 0,
+                "xwayland": False,
+                "floating": True,
+            }
+        ]
 
 
 class FakeNiri(NiriBackend):
     def _json(self, *args):
         if args[0] == "windows":
-            return [{"id": 7, "title": "Term", "app_id": "foot", "pid": 12, "is_focused": True, "workspace_id": 1}]
+            return [
+                {
+                    "id": 7,
+                    "title": "Term",
+                    "app_id": "foot",
+                    "pid": 12,
+                    "is_focused": True,
+                    "workspace_id": 1,
+                }
+            ]
         return [{"id": 7, "x": 10, "y": 20, "width": 300, "height": 200}]
 
     def _outputs(self):
@@ -143,12 +190,21 @@ class HyprlandFocusTests(unittest.TestCase):
         self.backend = HyprlandBackend(Options())
         self.backend.hyprctl = "/usr/bin/hyprctl"
         self.window = Window(
-            id="0xabc", app_id="foot", title="Term", pid=12,
-            x=0, y=0, width=100, height=100,
+            id="0xabc",
+            app_id="foot",
+            title="Term",
+            pid=12,
+            x=0,
+            y=0,
+            width=100,
+            height=100,
         )
 
     def test_lua_dispatch_is_preferred(self):
-        with patch("cua_linux.backends.hyprland.subprocess.run", return_value=SimpleNamespace(returncode=0, stderr=b"")) as run:
+        with patch(
+            "cua_linux.backends.hyprland.subprocess.run",
+            return_value=SimpleNamespace(returncode=0, stderr=b""),
+        ) as run:
             self.backend._focus(self.window)
         self.assertEqual(run.call_count, 1)
         self.assertEqual(
@@ -158,10 +214,20 @@ class HyprlandFocusTests(unittest.TestCase):
 
     def test_lua_dispatch_raises_floating_window(self):
         self.window = Window(
-            id="0xabc", app_id="foot", title="Term", pid=12,
-            x=0, y=0, width=100, height=100, floating=True,
+            id="0xabc",
+            app_id="foot",
+            title="Term",
+            pid=12,
+            x=0,
+            y=0,
+            width=100,
+            height=100,
+            floating=True,
         )
-        with patch("cua_linux.backends.hyprland.subprocess.run", return_value=SimpleNamespace(returncode=0, stderr=b"")) as run:
+        with patch(
+            "cua_linux.backends.hyprland.subprocess.run",
+            return_value=SimpleNamespace(returncode=0, stderr=b""),
+        ) as run:
             self.backend._focus(self.window)
         self.assertEqual(run.call_count, 2)
         self.assertEqual(

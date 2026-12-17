@@ -1,4 +1,5 @@
 import hashlib
+
 from . import icons
 from .apps import AppEntry
 from .errors import NativeFailure, fail_if
@@ -47,7 +48,9 @@ def handle(service, method, params):
         windows = service.windows()
         selection = service.catalog.resolve(selector, windows)
         if selection.pids is None:
-            selection.pids = {window.pid for window in service.app_windows(selection, windows) if window.pid} or None
+            selection.pids = {
+                window.pid for window in service.app_windows(selection, windows) if window.pid
+            } or None
         selection.running = bool(service.app_windows(selection, windows))
         handle_id = service.add_handle(selection)
         entry = _entry_for_selection(selection)

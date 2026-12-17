@@ -7,8 +7,16 @@ from .ops_common import selection
 from .ops_common import window as resolve_window
 
 METHODS = {
-    "show", "activate", "screenshot", "getState", "listActions",
-    "getActionSchema", "performAction", "invoke", "setValue", "selectText",
+    "show",
+    "activate",
+    "screenshot",
+    "getState",
+    "listActions",
+    "getActionSchema",
+    "performAction",
+    "invoke",
+    "setValue",
+    "selectText",
 }
 
 
@@ -82,11 +90,20 @@ def handle(service, method, params):
         )
         action = str(params.get("action") or "").strip()
         argument = params.get("argument")
-        if action.casefold().removeprefix("ax") in {"setvalue", "set value"} and argument is not None:
+        if (
+            action.casefold().removeprefix("ax") in {"setvalue", "set value"}
+            and argument is not None
+        ):
             return {"dispatched": service.accessibility.set_value(element, argument)}
         if argument is not None:
-            raise NativeFailure("INVALID_ARGUMENT", "This accessibility action does not accept an argument")
-        return {"dispatched": service.accessibility.invoke(element, action) if action else service.accessibility.invoke(element)}
+            raise NativeFailure(
+                "INVALID_ARGUMENT", "This accessibility action does not accept an argument"
+            )
+        return {
+            "dispatched": service.accessibility.invoke(element, action)
+            if action
+            else service.accessibility.invoke(element)
+        }
 
     if method == "invoke":
         element = service.element(

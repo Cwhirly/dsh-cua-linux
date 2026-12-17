@@ -16,7 +16,8 @@ const {
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const helper = fileURLToPath(new URL('../helper/cua_helper.py', import.meta.url))
-const child = spawn('/usr/bin/python3', ['-u', helper], { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
+const python = process.env.PYTHON ?? 'python3'
+const child = spawn(python, ['-u', helper], { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
 let sequence = 0
 const pending = new Map()
 let buffer = ''
@@ -60,7 +61,9 @@ try {
     const windows = WindowsResult.parse(await call('listWindows', { appHandle: handle }))
     if (windows[0]) {
       const windowId = windows[0].windowId
-      StateResult.parse(await call('getState', { appHandle: handle, windowId, maxElements: 100, maxDepth: 10 }))
+      StateResult.parse(
+        await call('getState', { appHandle: handle, windowId, maxElements: 100, maxDepth: 10 }),
+      )
       NativeScreenshotResult.parse(await call('screenshot', { appHandle: handle, windowId }))
     }
     StateResult.parse(await call('getState', { appHandle: handle, maxElements: 100, maxDepth: 10 }))

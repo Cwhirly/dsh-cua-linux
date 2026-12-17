@@ -4,3 +4,8 @@ __pycache__/
 *.pyc
 .venv/
 dist/
+.direnv/
+.ruff_cache/
+.pytest_cache/
+/result
+/result-*

@@ -70,41 +70,70 @@ class Node:
 
 
 WINDOW = Window(
-    id="w1", app_id="demo", title="CUA Linux Test", pid=1,
-    x=430, y=10, width=420, height=700, scale=1.0,
+    id="w1",
+    app_id="demo",
+    title="CUA Linux Test",
+    pid=1,
+    x=430,
+    y=10,
+    width=420,
+    height=700,
+    scale=1.0,
 )
 
 SHADOW_WINDOW = Window(
-    id="w2", app_id="demo", title="CUA Linux Test", pid=1,
-    x=16, y=16, width=606, height=668, scale=1.0,
+    id="w2",
+    app_id="demo",
+    title="CUA Linux Test",
+    pid=1,
+    x=16,
+    y=16,
+    width=606,
+    height=668,
+    scale=1.0,
 )
 
 SCALED_WINDOW = Window(
-    id="w4", app_id="demo", title="CUA Linux Test", pid=1,
-    x=0, y=0, width=630, height=350, scale=2.0,
+    id="w4",
+    app_id="demo",
+    title="CUA Linux Test",
+    pid=1,
+    x=0,
+    y=0,
+    width=630,
+    height=350,
+    scale=2.0,
 )
 
 
 def build_app(frame_bounds, button_bounds=None):
     button = Node(
-        "push button", "Press me",
+        "push button",
+        "Press me",
         button_bounds or {"x": 16, "y": 44, "width": 388, "height": 32},
         actions=("click",),
     )
     frame = Node(
-        "frame", "CUA Linux Test", frame_bounds,
+        "frame",
+        "CUA Linux Test",
+        frame_bounds,
         children=[button],
     )
-    return Node("application", "python3", {"x": 0, "y": 0, "width": 1, "height": 1}, children=[frame])
+    return Node(
+        "application", "python3", {"x": 0, "y": 0, "width": 1, "height": 1}, children=[frame]
+    )
 
 
 @unittest.skipIf(accessibility.Atspi is None, "python-gobject AT-SPI is not available")
 class AccessibilityTreeTests(unittest.TestCase):
     def snapshot(self, app, window, windows=None):
         return Accessibility().snapshot(
-            app, window,
-            max_elements=100, max_depth=10,
-            include_menus=False, details=True,
+            app,
+            window,
+            max_elements=100,
+            max_depth=10,
+            include_menus=False,
+            details=True,
             windows=windows,
         )
 
@@ -150,8 +179,15 @@ class AccessibilityTreeTests(unittest.TestCase):
 
     def test_shadow_margin_with_window_at_origin(self):
         at_origin = Window(
-            id="w3", app_id="demo", title="CUA Linux Test", pid=1,
-            x=0, y=0, width=606, height=668, scale=1.0,
+            id="w3",
+            app_id="demo",
+            title="CUA Linux Test",
+            pid=1,
+            x=0,
+            y=0,
+            width=606,
+            height=668,
+            scale=1.0,
         )
         app = build_app(
             {"x": 0, "y": 0, "width": 696, "height": 758},
